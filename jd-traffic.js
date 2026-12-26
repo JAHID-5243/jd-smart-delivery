@@ -203,10 +203,13 @@
   }
 
   function loadGoogle() {
+    /* Auth can fail AFTER the ready callback: google.maps then
+       exists but is dead, so the failure check must come first
+       or every reopen resolves the broken map as if healthy. */
+    if (authFailed) return Promise.reject(new Error('Google Maps authorisation failed'));
     if (window.google && window.google.maps && window.google.maps.Map) {
       return Promise.resolve(window.google.maps);
     }
-    if (authFailed) return Promise.reject(new Error('Google Maps authorisation failed'));
     if (!keyReady()) return Promise.reject(new Error('Google Maps key is not configured'));
     if (loadPromise) return loadPromise;
 
@@ -380,8 +383,16 @@
       }
     } catch (e) {}
     /* v10.7 data: traffic refresh 5-min, visible only; hidden = layer off */
-    setInterval(function(){ try{ if(document.hidden||!state.trafficOn||state.visible===false) return; traffic.setMap(null); traffic.setMap(gmap); }catch(e){} }, 300000);
-    document.addEventListener('visibilitychange',function(){ try{ traffic.setMap((document.hidden||state.visible===false)?null:(state.trafficOn?gmap:null)); }catch(e){} });
+    var trafficTimer = setInterval(function(){ try{ if(document.hidden||!state.trafficOn||state.visible===false) return; traffic.setMap(null); traffic.setMap(gmap); }catch(e){} }, 300000);
+    function onTrafficVisChange(){ try{ traffic.setMap((document.hidden||state.visible===false)?null:(state.trafficOn?gmap:null)); }catch(e){} }
+    document.addEventListener('visibilitychange', onTrafficVisChange);
+    /* Dead-map teardown (auth failure): no interval/listener may
+       keep refreshing a map nobody can use. Idempotent. */
+    state.destroy = function(){
+      clearInterval(trafficTimer);
+      document.removeEventListener('visibilitychange', onTrafficVisChange);
+      try { traffic.setMap(null); } catch (e) {}
+    };
     return state;
   }
 
@@ -574,9 +585,18 @@
     });
   }
   function hkSharedRegister(maps,gmap){
-    if(!HK_SHARED_ON) return;
-    HK_SHARED_MAPS.push({maps:maps,gmap:gmap,markers:[]});
+    if(!HK_SHARED_ON) return null;
+    var entry = {maps:maps,gmap:gmap,markers:[]};
+    HK_SHARED_MAPS.push(entry);
     hkSharedLoadT(); hkSharedDrawAll();
+    return entry;
+  }
+  function hkSharedUnregister(entry){
+    if(!entry) return;
+    var i = HK_SHARED_MAPS.indexOf(entry);
+    if(i >= 0) HK_SHARED_MAPS.splice(i, 1);
+    entry.markers.forEach(function(m){ try{m.setMap(null);}catch(e){} });
+    entry.markers = [];
   }
   function hkRankPlaces(out,core,bias,q){
     var seen=[],res=[],phrase=hkNorm(q);
@@ -597,14 +617,24 @@
   /* v10.0 Google Places (New) Text Search: shop name -> address
      + exact place, like Google Maps. ONLY addition; free sources
      below stay as fallback if Places is off/quota-full/fails.
-     Client guard: >=3 chars (caller), cache above, max 200/day
-     on this device. Real hard cap = Google Cloud quota. */
+     Quota-abuse guard (this page can be embedded by strangers
+     with a 'null' origin, and localStorage may be blocked or
+     partitioned there, so the daily counter alone is not
+     enough): >=3 chars, max 120 network calls per page session,
+     max 200/day on this device, and network calls start at
+     least 500ms apart. A call inside that gap is not dropped:
+     only the newest queued query fires when the gap ends
+     (superseded ones resolve [] and spend nothing), so normal
+     typing — 180ms Jam / 350ms base debounce — still gets its
+     final query answered, at most 500ms late. Same query+bias
+     within 60s reuses the result for free (focus/Enter re-go).
+     Real hard cap = Google Cloud quota; this only stops casual
+     embedding loops and runaway callers burning it fast. */
   var hkPlacesSessionN = 0; /* in-memory cap: localStorage may be unavailable (sandboxed frame) */
-  function hkGooglePlaces(q,bias){
-    if(!keyReady()||typeof fetch!=='function')return Promise.resolve([]);
-    q=String(q||'').slice(0,120);
-    if(q.trim().length<3)return Promise.resolve([]);
-    if(++hkPlacesSessionN>200)return Promise.resolve([]); if(bias&&(!isFinite(Number(bias.lat))||!isFinite(Number(bias.lng))))bias=null;
+  var hkPlacesLastAt = 0, hkPlacesPending = null, hkPlacesCache = {};
+  function hkPlacesFire(q,bias,ck){
+    hkPlacesLastAt = Date.now();
+    if(++hkPlacesSessionN>120)return Promise.resolve([]);
     try{var _d=new Date();var day=_d.getFullYear()+'-'+(_d.getMonth()+1)+'-'+_d.getDate();
       var used=null;try{used=JSON.parse(localStorage.getItem('hk_places_day')||'{}');}catch(e2){used=null;}
       if(!used||used.day!==day||!isFinite(Number(used.n)))used={day:day,n:0};
@@ -613,7 +643,7 @@
     var body={textQuery:q,regionCode:'AE',languageCode:(TT_LANG==='zh'?'zh-CN':TT_LANG),pageSize:8,
       locationBias:bias?{circle:{center:{latitude:bias.lat,longitude:bias.lng},radius:50000}}
         :{rectangle:{low:{latitude:22.4,longitude:51.0},high:{latitude:26.6,longitude:56.6}}}};
-    return hkFetchJson('https://places.googleapis.com/v1/places:searchText',{
+    var p = hkFetchJson('https://places.googleapis.com/v1/places:searchText',{
       method:'POST',headers:{'Content-Type':'application/json',
         'X-Goog-Api-Key':GOOGLE_MAPS_KEY,
         'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.location'},
@@ -624,8 +654,60 @@
           lat:Number(pl.location&&pl.location.latitude),
           lng:Number(pl.location&&pl.location.longitude),google:1};});})
       .catch(function(){return [];});
+    hkPlacesCache[ck] = { t: Date.now(), promise: p };
+    var _pk = Object.keys(hkPlacesCache);
+    if (_pk.length > 40) delete hkPlacesCache[_pk[0]];
+    /* Empty/failed answers are not cached: a retry may succeed. */
+    p.then(function(res){ if(!res.length && hkPlacesCache[ck] &&
+      hkPlacesCache[ck].promise === p) delete hkPlacesCache[ck]; });
+    return p;
+  }
+  /* Cancel the queued (not yet fired) query: it must not spend
+     quota after the caller has moved on. A queued copy of the
+     SAME query adopts the cache hit instead of resolving []. */
+  function hkPlacesCancelPending(ck,hitPromise){
+    if(!hkPlacesPending)return;
+    var pend=hkPlacesPending; hkPlacesPending=null;
+    pend.resolve((hitPromise&&pend.key===ck)?hitPromise:[]);
+  }
+  function hkGooglePlaces(q,bias){
+    if(!keyReady()||typeof fetch!=='function')return Promise.resolve([]);
+    q=String(q||'').slice(0,120);
+    if(q.trim().length<3){ hkPlacesCancelPending(); return Promise.resolve([]); } /* deleted back to short: queued longer query must not fire */
+    if(bias){ var _blat=Number(bias.lat), _blng=Number(bias.lng);
+      bias=(isFinite(_blat)&&isFinite(_blng)&&Math.abs(_blat)<=90&&Math.abs(_blng)<=180
+        &&!(_blat===0&&_blng===0)) /* 0,0 = no GPS fix, not a place to bias to */
+        ? {lat:_blat,lng:_blng} : null; }
+    var ck=hkNorm(q)+'|'+TT_LANG+'|'+
+      (bias?(Math.round(bias.lat*10)/10)+','+(Math.round(bias.lng*10)/10):'');
+    var hit=hkPlacesCache[ck];
+    /* Cache BEFORE the session cap: a cached repeat spends no
+       quota, so the cap must not refuse it. Cache hit also
+       cancels any different queued query. */
+    if(hit&&Date.now()-hit.t<60000){ hkPlacesCancelPending(ck,hit.promise); return hit.promise; }
+    if(hkPlacesSessionN>=120){ hkPlacesCancelPending(); return Promise.resolve([]); }
+    var wait=hkPlacesLastAt+500-Date.now();
+    if(wait>0){
+      if(hkPlacesPending&&hkPlacesPending.key===ck)
+        return hkPlacesPending.promise; /* same query already queued */
+      if(hkPlacesPending)hkPlacesPending.resolve([]); /* superseded: no quota spent */
+      var pend={key:ck};
+      pend.promise=new Promise(function(r){pend.resolve=r;});
+      hkPlacesPending=pend;
+      setTimeout(function(){
+        if(hkPlacesPending!==pend)return; /* superseded: already resolved [], spend nothing */
+        hkPlacesPending=null;
+        pend.resolve(hkPlacesFire(q,bias,ck));
+      },wait);
+      return pend.promise;
+    }
+    return hkPlacesFire(q,bias,ck);
   }
   function hkSearchPlaces(q,bias,onPartial){
+    if(bias){ var _sbLat=Number(bias.lat), _sbLng=Number(bias.lng);
+      bias=(isFinite(_sbLat)&&isFinite(_sbLng)&&Math.abs(_sbLat)<=90&&Math.abs(_sbLng)<=180
+        &&!(_sbLat===0&&_sbLng===0)) /* 0,0 = no fix: never bias Photon/Nominatim/rank there */
+        ? {lat:_sbLat,lng:_sbLng} : null; }
     HK_SEARCH_CTLS.forEach(function(c){try{c.abort();}catch(e){}});HK_SEARCH_CTLS=[];
     var core=hkCore(q),out=[],done=false,lastSig='';
     function emit(final){var res=hkRankPlaces(out.slice(),core,bias,q);
@@ -1775,6 +1857,7 @@
     container.appendChild(message);
 
     var visible = false;
+    var openGen = 0, openPendingGen = 0; /* close() bumps openGen: a pending open must not resurrect */
     var googleState = null;
     /* v9.3 GM/warehouse fleet: ALL drivers on jam map, and a hand
        drag/zoom STAYS where the GM put it (no auto-resume yank).
@@ -2054,6 +2137,7 @@
       if (on && googleState) {
         /* The overlay was display:none; let Google measure it again. */
         setTimeout(function () {
+          if (!visible) return; /* closed again within the 30ms */
           try {
             window.google.maps.event.trigger(googleState.map, 'resize');
             if(fleetMode) fitFleetJam(); else centerOnDot(true); /* v9.9 all drivers in view */
@@ -2069,10 +2153,14 @@
     });
 
     function openTraffic() {
-      if (visible || button.disabled) return;
+      if (visible) return;
+      if (button.disabled && openPendingGen === openGen) return; /* a live open is already pending */
+      var myGen = ++openGen; openPendingGen = myGen;
       button.disabled = true;
       button.textContent = tt('trafficLoading');
       loadGoogle().then(function (maps) {
+        if (myGen !== openGen) return; /* close() meanwhile (sign-out): never setVisible(true) */
+        openPendingGen = 0;
         if (!googleState) {
           var v0 = liveView(map, opts);
           googleState = createGoogleMap(maps, overlay, v0);
@@ -2110,6 +2198,8 @@
         button.disabled = false;
         setVisible(true);
       }).catch(function () {
+        if (myGen !== openGen) return; /* closed meanwhile: no message on the signed-out screen */
+        openPendingGen = 0;
         button.disabled = false;
         setVisible(false);
         showMessage(tt('trafficUnavailable'));
@@ -2131,12 +2221,15 @@
       openTraffic();
     });
     /* Customer link: jam map directly on load, no tap needed. */
-    if (opts.autoOpen) setTimeout(openTraffic, 0);
+    if (opts.autoOpen) { var autoGen = openGen;
+      setTimeout(function () { if (autoGen === openGen) openTraffic(); }, 0); } /* close() before the tick cancels auto-open too */
 
     return {
       button: button,
       open: openTraffic,
       close: function () {
+        openGen++; /* cancel any pending openTraffic/autoOpen */
+        button.disabled = false; /* not stuck on Loading until the dead load settles */
         setVisible(false);
         if (jamTime) jamTime.hide();
         if (speedPill) speedPill.set(null);
@@ -2249,7 +2342,42 @@
       if(window.parent===window) return;
       try{ window.parent.postMessage({ type:'hk-traffic-close' }, '*'); }catch(e){}
     });
-    container.__hkStandalone = loadGoogle().then(function (maps) {
+    /* Google can call gm_authFailure AFTER the ready callback
+       (bad/referrer-blocked key): the map then sits grey/dead
+       while the parent still believes hk-traffic-ready and
+       keeps this iframe alive forever. Mirror the load-failure
+       catch below whenever auth fails, before or after ready:
+       show trafficFail, tell the parent hk-traffic-failed (its
+       next Traffic tap then reloads this page fresh), and clear
+       the cached standalone so a retry is not handed the dead
+       map. Once only, and only for THIS standalone attempt: a
+       stale listener from an earlier attempt on the same
+       container must not clear or fail a newer one. */
+    var standalonePromise = null, standaloneFailed = false;
+    var standaloneTeardown = null; /* set once the map machinery exists */
+    function failStandalone() {
+      document.removeEventListener('hk-google-auth-failure', failStandalone);
+      if (standalonePromise && container.__hkStandalone !== standalonePromise)
+        return; /* a newer attempt owns the container now */
+      container.__hkStandalone = null; /* a retry may load Google again */
+      if (standaloneFailed) return; /* catch + auth event: tell parent once */
+      standaloneFailed = true;
+      if (msgTimerS) { clearTimeout(msgTimerS); msgTimerS = null; } /* must not hide the fail text */
+      /* Dead standalone teardown: stop the GPS handler, guard
+         interval, follower, traffic refresh and search/pin UI
+         instead of leaving them running on the grey map until
+         the parent reloads this page. */
+      if (standaloneTeardown) { var _td = standaloneTeardown;
+        standaloneTeardown = null; try { _td(); } catch (e) {} }
+      message.textContent = tt('trafficFail');
+      message.classList.add('hk-show');
+      if (window.parent !== window) {
+        try { window.parent.postMessage({ type: 'hk-traffic-failed' }, '*'); } catch (e) {}
+      }
+    }
+    document.addEventListener('hk-google-auth-failure', failStandalone);
+    standalonePromise = loadGoogle().then(function (maps) {
+      if (standaloneFailed) return null; /* auth failed after ready, before this ran: build nothing */
       var _vLat = Number(view && view.lat), _vLng = Number(view && view.lng);
       if (!isFinite(_vLat) || Math.abs(_vLat) > 90 || (_vLat === 0 && _vLng === 0)) _vLat = 25.27;
       if (!isFinite(_vLng) || Math.abs(_vLng) > 180 || (_vLat === 25.27 && _vLng === 0)) _vLng = 55.35;
@@ -2316,7 +2444,7 @@
               { fallback: r.fallback });
           });
       }
-      makeSearch(container.parentNode, function (lat, lng, name) {
+      var searchEl2 = makeSearch(container.parentNode, function (lat, lng, name) {
         /* v7.6 Jahid: search tap only SHOWS the place zoomed
            (ring + name). NO pin falls by itself — pin drops
            only when he taps the map himself. */
@@ -2329,7 +2457,7 @@
         searchRoutePts2 = null; searchPrevPos2 = null; drawSearchRoute2();
         showMsg2((name ? name + ' — ' : '') + tt('blueLine'), 6000);
       }, function(){ return lastPos; });
-      hkSharedRegister(maps, state.map);
+      var sharedEntry2 = hkSharedRegister(maps, state.map);
       var routeDrawer2 = makeRouteDrawer(maps, state.map);
       var layersCtl2 = makeLayers(ctlStack2, maps, state, function (t) {
         showMsg2(t, 5000);
@@ -2512,7 +2640,8 @@
       maps.event.addListener(state.map, 'zoom_changed', function () { if (Date.now() > zoomGuard2Until && !turnZoom2.animating()) { userZoomed2 = true; } }); /* v10.28 pinch zoom: follow stays, NO clamp fight */
       /* zoom never set programmatically => any zoom change = hand */
       /* zoom_changed also fires on fullscreen resize: never kill follow (van would drive off). Drag/pinch-drag handled by watchManual/dragstart. */
-      window.addEventListener('message', function (event) {
+      function onStandaloneMessage(event) {
+        if (standaloneFailed) return; /* dead map: GPS must not drive it */
         if (event.source !== window.parent) return;
         var data = event && event.data;
         if (!data) return;
@@ -2623,11 +2752,13 @@
             }
           } catch (e) {}
         }
-      });
+      }
+      window.addEventListener('message', onStandaloneMessage);
       setFollow2(true); /* start following: ◎ hidden, van centred */
       /* v10.16: guard only keeps camera centred while following;
          manual view is never pulled back to live. */
-      setInterval(function () {
+      var guardTimer2 = setInterval(function () {
+        if (standaloneFailed) return;
         /* v10.28 stale clear FIRST: stuck pinch froze camera forever
            (old order returned before this check could ever run). */
         if (gesture2.touching && Date.now() - (gesture2.touchAt || 0) > 2500)
@@ -2645,13 +2776,37 @@
           }
         } catch (e) {}
       }, 700);
+      standaloneTeardown = function () {
+        window.removeEventListener('message', onStandaloneMessage);
+        if (guardTimer2) { clearInterval(guardTimer2); guardTimer2 = null; }
+        try { follower2.setActive(false); } catch (e) {}
+        try { turnZoom2.userZoom(); } catch (e) {} /* stops its interval */
+        searchRouteSeq2++; searchRouteBusy2 = false; /* in-flight route draw lands nowhere */
+        try { jamTime2.hide(); } catch (e) {}
+        try { speedPill2.set(null); } catch (e) {}
+        if (searchEl2) searchEl2.style.display = 'none'; /* no Places spend from a dead map */
+        pinCard.classList.remove('hk-show'); pinPos = null; pinSent = {};
+        if (pinMarker) { try { pinMarker.setMap(null); } catch (e) {} }
+        hkSharedUnregister(sharedEntry2); sharedEntry2 = null;
+        if (dot2) { try { dot2.remove(); } catch (e) {} }
+        if (state.destroy) state.destroy(); /* traffic interval + visibility listener */
+      };
+      return state;
+    }).then(function (state) {
+      /* Tell the driver app the Jam map really loaded, so a
+         failed first load (offline) is retried on reopen
+         instead of the kept-alive iframe staying dead. */
+      if (state && !standaloneFailed && window.parent !== window) { /* auth may have failed after build */
+        try { window.parent.postMessage({ type: 'hk-traffic-ready' }, '*'); } catch (e) {}
+      }
       return state;
     }).catch(function () {
-      message.textContent = tt('trafficFail');
-      message.classList.add('hk-show');
+      failStandalone();
       return null;
     });
-    return container.__hkStandalone;
+    container.__hkStandalone = standalonePromise;
+    if (standaloneFailed) container.__hkStandalone = null;
+    return standalonePromise;
   }
 
   window.HKTraffic = { attach: attach, standalone: standalone, placesSearch: hkGooglePlaces,

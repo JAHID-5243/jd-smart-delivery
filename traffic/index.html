@@ -12,26 +12,46 @@
 </head>
 <body>
   <div id="trafficMap" aria-label="Google live traffic map"></div>
-  <script src="../jd-traffic.js?v=147"></script>
+  <script src="../jd-traffic.js?v=149"></script>
   <script>
     (function () {
       var q = new URLSearchParams(location.search);
-      var _lang = (q.get('lang') || 'en').slice(0, 2);
-      if (['en','bn','ar','hi','ml','zh'].indexOf(_lang) >= 0) {
-        document.documentElement.lang = _lang;
-        document.documentElement.dir = (_lang === 'ar') ? 'rtl' : 'ltr';
-      }
+      var _lang = (q.get('lang') || 'en').trim().toLowerCase().slice(0, 2);
+      if (['en','bn','ar','hi','ml','zh'].indexOf(_lang) < 0) _lang = 'en';
+      document.documentElement.lang = _lang;
+      document.documentElement.dir = (_lang === 'ar') ? 'rtl' : 'ltr';
       if (q.get('places') === '1') {
         /* v10.0 search-only service for the driver app base map:
-           no map load, just Google Places name -> address. */
+           no map load, just Google Places name -> address.
+           Quota guard: jd-traffic.js already rate-limits the
+           network calls (500ms apart, 120/session, 200/day);
+           this caps raw messages per page session too, so a
+           stranger embedding this page with a 'null' origin
+           cannot flood it. 240 is far above a driver day of
+           base-map searches (350ms typing debounce, repeats
+           answered from the app cache without messaging here).
+           Over-cap still replies [] so no caller waits. */
+        var _placesMsgs = 0;
         window.addEventListener('message', function (e) {
-          /* Only the JD driver app (file origin 'null') or our own
-             site may spend Places quota through this page. */
+          /* Only the JD driver app or our own site may spend
+             Places quota through this page. The app page is
+             file:///android_asset, whose opaque origin serialises
+             as 'null' in MessageEvent.origin; our site sends its
+             https origin. '' is NOT accepted: an empty origin
+             only comes from native WebView.postWebMessage, which
+             this app never uses (it sends via contentWindow
+             postMessage from the file page). */
           if (e.origin !== 'https://jahid-5243.github.io' &&
-              e.origin !== 'null' && e.origin !== '') return;
+              e.origin !== 'null') return;
           var d = e.data || {};
           if (d.type !== 'hk-places-search') return;
-          if (!window.HKTraffic || !e.source) return;
+          if (!e.source) return;
+          if (++_placesMsgs > 240 || !window.HKTraffic) {
+            /* Library failed: still answer, or the app waits forever. */
+            try { e.source.postMessage({ type: 'hk-places-result', id: d.id, res: [] },
+              e.origin === 'https://jahid-5243.github.io' ? e.origin : '*'); } catch (err) {}
+            return;
+          }
           HKTraffic.placesSearch(String(d.q || '').slice(0, 120), d.bias || null)
             .then(function (res) {
               try { e.source.postMessage({ type: 'hk-places-result', id: d.id, res: res },
@@ -53,6 +73,9 @@
           zh: 'Google 交通无法加载。请关闭此视图并使用实时配送地图。'
         };
         document.getElementById('trafficMap').textContent = _fail[_lang] || _fail.en;
+        if (window.parent !== window) {
+          try { window.parent.postMessage({ type: 'hk-traffic-failed' }, '*'); } catch (e) {}
+        }
         return;
       }
       HKTraffic.standalone(document.getElementById('trafficMap'), {

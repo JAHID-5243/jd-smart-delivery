@@ -8,6 +8,9 @@
 <meta property="og:description" content="Company panel for live delivery tracking." />
 <meta property="og:type" content="website" />
 <meta name="description" content="JD Smart Delivery — Company Panel for live delivery tracking." />
+<meta name="theme-color" content="#0b5fa5" />
+<meta property="og:image" content="../logo.png" />
+<link rel="icon" type="image/png" href="../logo.png" />
 <link rel="stylesheet" href="../maplibre-gl.css" />
 <style>
   /* v2.0: same Google-Maps-like map on all three surfaces
@@ -165,7 +168,7 @@
 <section id="loginView">
   <form class="login-card" id="loginForm">
     <img src="../logo.png" alt="JD Smart Delivery" />
-    <h2>JD Smart Delivery<br><span style="font-size:.8em;">Smart Delivery Services</span></h2>
+    <h2>JD Smart Delivery<br><span style="font-size:.8em;">Company Panel</span></h2>
     <div class="lang-bar" id="loginLangBar">
       <button type="button" class="lang-btn" data-plang="en">English</button>
       <button type="button" class="lang-btn" data-plang="ar">العربية</button>
@@ -189,7 +192,7 @@
 <div id="appView" style="display:none">
   <header>
     <img class="hdr-logo" src="../logo.png" alt="JD Smart Delivery" />
-    <h1>🚚 JD Smart Delivery<br><span style="font-size:.78em;font-weight:700;">Smart Delivery Services</span></h1>
+    <h1>🚚 JD Smart Delivery<br><span style="font-size:.78em;font-weight:700;">Company Panel</span></h1>
     <div id="connCount">Connected now: 0</div>
     <div id="fleetPins">Pins today: 0</div>
     <div id="panelMsg" data-i18n="loading">Loading…</div>
@@ -220,7 +223,7 @@
 </div>
 
 <script src="../maplibre-gl.js"></script>
-<script src="../jd-traffic.js?v=146"></script>
+<script src="../jd-traffic.js?v=149"></script>
 <script>
   /* v2.0 MAP ENGINE (viewer + panel): MapLibre GL bundled locally
      (no CDN), the same engine + look as the driver app since v1.8.
@@ -520,8 +523,16 @@
        Street View (Google pano at centre), Raised buildings
        (OpenFreeMap 3D extrusion + pitch). Choice remembered. */
     MapWrap.prototype.hkSetMapType = function(type){
-      var self=this; this.hkMapType=type;
-      try{ localStorage.setItem('hkBaseMapType',type); }catch(e){}
+      var self=this;
+      /* Only real base types are the remembered map type.
+         Traffic / Street View are overlays and Raised buildings
+         is a toggle: storing them here overwrote the saved base
+         (satellite forgotten), highlighted the wrong layers
+         button, and blocked the blank-tile fallback. */
+      if(type==='default'||type==='satellite'||type==='terrain'){
+        this.hkMapType=type;
+        try{ localStorage.setItem('hkBaseMapType',type); }catch(e){}
+      }
       var TILES={
         default:{tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],attr:'Esri World Street Map',max:18},
         satellite:{tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],attr:'Esri World Imagery',max:18},
@@ -538,12 +549,19 @@
         if(b) b.click();
         return;
       }
+      /* Buildings toggle flips NOW, not in whenLoaded: mark()
+         right after the click must highlight the new state even
+         while the map style is still loading. */
+      var wantBuildings = null;
+      if(type==='buildings'){
+        self.hkBuildings=!self.hkBuildings;
+        wantBuildings=self.hkBuildings;
+        try{ localStorage.setItem('hkBaseBuildings',self.hkBuildings?'1':'0'); }catch(e){}
+      }
       this.whenLoaded(function(){
         try{
           if(type==='buildings'){
-            self.hkBuildings=!self.hkBuildings;
-            try{ localStorage.setItem('hkBaseBuildings',self.hkBuildings?'1':'0'); }catch(e){}
-            if(self.hkBuildings){
+            if(wantBuildings){
               if(!self.gl.getSource('hk-bldg-src'))
                 self.gl.addSource('hk-bldg-src',{type:'vector',url:'https://tiles.openfreemap.org/planet'});
               if(!self.gl.getLayer('hk-buildings')){
@@ -658,12 +676,18 @@
         btn.addEventListener(ev,function(e){e.stopPropagation();},true);
         panel.addEventListener(ev,function(e){e.stopPropagation();},true);
       });
+      relabel(); /* creation language, not hardcoded English */
       host.appendChild(btn); host.appendChild(panel);
+      /* Language switch after creation re-words title/panel too
+         (click already relabelled; hover/aria did not). */
+      if(typeof MutationObserver === 'function' && document.documentElement)
+        new MutationObserver(relabel).observe(document.documentElement,
+          { attributes: true, attributeFilter: ['lang'] });
       /* restore remembered type */
       try{
         var saved=localStorage.getItem('hkBaseMapType');
-        if(saved&&saved!=='default'&&saved!=='traffic'&&saved!=='streetview'&&saved!=='buildings')
-          self.hkSetMapType(saved); else self.hkMapType=saved||'default';
+        if(saved==='satellite'||saved==='terrain')
+          self.hkSetMapType(saved); else self.hkMapType='default';
         if(localStorage.getItem('hkBaseBuildings')==='1'&&!self.hkBuildings)
           self.hkSetMapType('buildings');
       }catch(e){}
@@ -786,6 +810,8 @@
     Marker.prototype.setLatLng = function(latlng){
       this.latlng = Array.isArray(latlng) ? { lat: latlng[0], lng: latlng[1] } : latlng;
       if(this.glMarker) this.glMarker.setLngLat([this.latlng.lng, this.latlng.lat]);
+      if(this.popup && this.popup.setLngLat)
+        try{ this.popup.setLngLat([this.latlng.lng, this.latlng.lat]); }catch(e){}
       return this;
     };
     /* Smooth vehicle movement — spring dead reckoning.
@@ -899,10 +925,19 @@
     Marker.prototype.setIcon = function(icon){
       this.opts.icon = icon;
       this._renderIcon();
+      if(this.glMarker && icon && icon.iconSize && icon.iconAnchor &&
+         typeof this.glMarker.setOffset === 'function'){
+        try{ this.glMarker.setOffset([icon.iconSize[0]/2-icon.iconAnchor[0],
+          icon.iconSize[1]/2-icon.iconAnchor[1]]); }catch(e){}
+      }
       return this;
     };
     Marker.prototype.bindPopup = function(html){
       this.popupHtml = html;
+      /* Already open: refresh in place instead of freezing the
+         speed/status/language from when it was tapped. */
+      if(this.popup && this.popup.setHTML)
+        try{ this.popup.setHTML(html); }catch(e){}
       return this;
     };
     Marker.prototype.openPopup = function(){
@@ -915,8 +950,10 @@
         .addTo(map.gl);
       this.popup = popup;
       map.currentPopup = popup;
+      var self = this;
       popup.on('close', function(){
         if(map.currentPopup === popup) map.currentPopup = null;
+        if(self.popup === popup) self.popup = null;
       });
       map.handlers.popupopen.forEach(function(fn){ try{ fn(); }catch(e){} });
       return this;
@@ -1053,7 +1090,12 @@
     /* Big round controls, right side, driver-app style:
        + / − / compass (needle turns with the map, tap = north-up) /
        blue live button (tap = back to the truck / fit everyone).
-       handlers: {onLive: fn, liveTitle: string} */
+       handlers: {onLive: fn, liveTitle: string,
+                  titles: {zoomIn, zoomOut, northUp, live}}
+       Titles are set at creation AND re-wordable later via
+       setTitles(): the controls are built once (ensureMap), so a
+       language switch after that must not leave the old language
+       on title/aria-label. */
     function addControls(map, container, handlers){
       handlers = handlers || {};
       var wrap = document.createElement('div');
@@ -1065,10 +1107,11 @@
         wrap.appendChild(b);
         return b;
       }
-      var zin = btn('', '+', 'Zoom in');
-      var zout = btn('', '−', 'Zoom out');
-      var comp = btn('', '<span class="hk-compass-needle">🧭</span>', 'North up');
-      var live = btn('hk-ctl-live', '◎', handlers.liveTitle || 'Back to live location');
+      var titles0 = handlers.titles || {};
+      var zin = btn('', '+', titles0.zoomIn || 'Zoom in');
+      var zout = btn('', '−', titles0.zoomOut || 'Zoom out');
+      var comp = btn('', '<span class="hk-compass-needle">🧭</span>', titles0.northUp || 'North up');
+      var live = btn('hk-ctl-live', '◎', titles0.live || handlers.liveTitle || 'Back to live location');
       zin.addEventListener('click', function(){ map.hkZoomBy(1); });
       zout.addEventListener('click', function(){ map.hkZoomBy(-1); });
       comp.addEventListener('click', function(){ map.hkNorthUp(); });
@@ -1083,7 +1126,15 @@
         setBearing: function(b){
           if(needle) needle.style.transform = 'rotate(' + (-(b || 0)) + 'deg)';
         },
-        setLiveOn: function(on){ live.classList.toggle('hk-off', !on); }
+        setLiveOn: function(on){ live.classList.toggle('hk-off', !on); },
+        setTitles: function(t){
+          if(!t) return;
+          [[zin, t.zoomIn], [zout, t.zoomOut], [comp, t.northUp],
+           [live, t.live || t.liveTitle]].forEach(function(pair){
+            if(pair[1]){ pair[0].title = pair[1]; pair[0].setAttribute('aria-label', pair[1]); }
+          });
+        },
+        setLiveTitle: function(t){ this.setTitles({ live: t }); }
       };
     }
     window.HKMapUI = {
@@ -1113,9 +1164,8 @@
     databaseURL: HK_FIREBASE_BASE,
     projectId: 'hk-cosmetics-live'
   };
-  /* A person counts as CONNECTED while their fleet node's timestamp
-     is fresh — the phones re-write about every 12 s (60 s heartbeat
-     when standing still), so 90 s of silence means gone. */
+  /* A person counts as CONNECTED while their fleet node's fix
+     timestamp is fresh (see hkFleetTs / CONNECTED_MS below). */
 
   /* ================= v2.5 panel languages EN / AR / ZH =================
      Brand name stays English in every language. Choice persists
@@ -1123,7 +1173,7 @@
      controls use inset-inline-end, so they mirror safely). */
   var PSTR = {
     en: {
-      loginSub: 'Fleet Panel — GM sign in', loginSubWh: 'Warehouse Manager Panel — sign in', panelWh: 'Warehouse Manager Panel', email: 'Email', password: 'Password',
+      loginSub: 'Fleet Panel — GM sign in', loginSubWh: 'Warehouse Manager Panel — sign in', panelWh: 'Warehouse Manager Panel', panelCo: 'Company Panel', email: 'Email', password: 'Password',
       signIn: 'Sign in', forgot: 'Forgot password?', changePw: 'Change password',
       signOut: 'Sign out', loading: 'Loading…', cancel: 'Cancel',
       pwCurrent: 'Current password', pwNew: 'New password (at least 6 characters)',
@@ -1153,7 +1203,7 @@
       histTitle: '📅 {d} — Pins: {a} · Delivered: {b} · Left: {c}',
       histLine: 'Pins: {a} · Delivered: {b} · Left: {c}',
       histNone: 'No history saved for {d} yet.',
-      fitEveryone: 'Fit everyone on the map',
+      fitEveryone: 'Fit everyone on the map', zoomIn: 'Zoom in', zoomOut: 'Zoom out', northUp: 'North up',
       removeConfirm: 'Remove {name} from the panel? This deletes the saved record (e.g. a test phone or an uninstalled app).',
       removeFail: 'Could not remove {name} — please try again.',
       noChats: 'No customer messages yet', customer: 'Customer', youOffice: 'You (Office)',
@@ -1174,7 +1224,7 @@
       fbName: '1. Customer name =', fbComments: '2. Your comments =', durHm: '{h}h {m}m ago', savedBy: 'Saved by {name}', ownYou: 'You', ownYouWh: 'Warehouse • You', privacy: 'Privacy Policy'
     },
     ar: {
-      loginSub: 'لوحة الأسطول — تسجيل دخول المدير', loginSubWh: 'لوحة مدير المستودع — تسجيل الدخول', panelWh: 'لوحة مدير المستودع', email: 'البريد الإلكتروني', password: 'كلمة المرور',
+      loginSub: 'لوحة الأسطول — تسجيل دخول المدير', loginSubWh: 'لوحة مدير المستودع — تسجيل الدخول', panelWh: 'لوحة مدير المستودع', panelCo: 'لوحة الشركة', email: 'البريد الإلكتروني', password: 'كلمة المرور',
       signIn: 'تسجيل الدخول', forgot: 'نسيت كلمة المرور؟', changePw: 'تغيير كلمة المرور',
       signOut: 'تسجيل الخروج', loading: 'جارٍ التحميل…', cancel: 'إلغاء',
       pwCurrent: 'كلمة المرور الحالية', pwNew: 'كلمة المرور الجديدة (6 أحرف على الأقل)',
@@ -1204,7 +1254,7 @@
       histTitle: '📅 {d} — الدبابيس: {a} · تم توصيله: {b} · المتبقي: {c}',
       histLine: 'الدبابيس: {a} · تم توصيله: {b} · المتبقي: {c}',
       histNone: 'لا يوجد سجل محفوظ لـ {d} بعد.',
-      fitEveryone: 'إظهار الجميع على الخريطة',
+      fitEveryone: 'إظهار الجميع على الخريطة', zoomIn: 'تكبير', zoomOut: 'تصغير', northUp: 'الشمال في الأعلى',
       removeConfirm: 'إزالة {name} من اللوحة؟ سيحذف هذا السجل المحفوظ (مثل هاتف اختبار أو تطبيق محذوف).',
       removeFail: 'تعذّرت إزالة {name} — حاول مرة أخرى.',
       noChats: 'لا رسائل من العملاء بعد', customer: 'العميل', youOffice: 'أنت (المكتب)',
@@ -1225,7 +1275,7 @@
       fbName: '1. اسم العميل =', fbComments: '2. تعليقاتك =', durHm: 'قبل {h} ساعة و{m} دقيقة', savedBy: 'حفظه {name}', ownYou: 'أنت', ownYouWh: 'المستودع • أنت', privacy: 'سياسة الخصوصية'
     },
     zh: {
-      loginSub: '车队面板 — 总经理登录', loginSubWh: '仓库经理面板 — 登录', panelWh: '仓库经理面板', email: '邮箱', password: '密码',
+      loginSub: '车队面板 — 总经理登录', loginSubWh: '仓库经理面板 — 登录', panelWh: '仓库经理面板', panelCo: '公司面板', email: '邮箱', password: '密码',
       signIn: '登录', forgot: '忘记密码？', changePw: '修改密码',
       signOut: '退出登录', loading: '加载中…', cancel: '取消',
       pwCurrent: '当前密码', pwNew: '新密码（至少 6 个字符）',
@@ -1255,7 +1305,7 @@
       histTitle: '📅 {d} — 图钉：{a} · 已送达：{b} · 剩余：{c}',
       histLine: '图钉：{a} · 已送达：{b} · 剩余：{c}',
       histNone: '{d} 暂无保存的历史记录。',
-      fitEveryone: '在地图上显示所有人',
+      fitEveryone: '在地图上显示所有人', zoomIn: '放大', zoomOut: '缩小', northUp: '北向上',
       removeConfirm: '将 {name} 从面板移除？这会删除保存的记录（例如测试手机或已卸载的应用）。',
       removeFail: '无法移除 {name} — 请重试。',
       noChats: '暂无客户消息', customer: '客户', youOffice: '您（办公室）',
@@ -1280,6 +1330,20 @@
   try{ panelLang = localStorage.getItem('hk_panel_lang_v1') || 'en'; }catch(e){}
   if(!PSTR[panelLang]) panelLang = 'en';
   var IS_WAREHOUSE = /\/warehouse(\/|$)/.test(window.location.pathname);
+  function hkTimeoutSignal(ms){
+    return (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+  }
+  /* liveLinks tokens come from fleet nodes (driver-written): only a
+     plain token may open live/<token>/chat. Reserved fixed nodes
+     (shared places / history) and prototype keys must never be
+     read, POSTed into, or used as object keys. Same rule as the
+     customer viewer's id check. */
+  function hkValidLiveToken(t){
+    return typeof t === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(t) &&
+      t !== 'jd-shared-places-v1' && t !== 'jd-history-v1' &&
+      t !== '__proto__' && t !== 'constructor' && t !== 'prototype';
+  }
+  var loginNoteKey = ''; /* i18n key of the login note on screen, so a language switch re-words it instead of leaving the old language */
   function PT(key, vals){
     if(IS_WAREHOUSE && key === 'loginSub') key = 'loginSubWh';
     var s = (PSTR[panelLang] && PSTR[panelLang][key]) || PSTR.en[key] || key;
@@ -1292,24 +1356,30 @@
     document.querySelectorAll('[data-i18n]').forEach(function(el){
       el.textContent = PT(el.getAttribute('data-i18n'));
     });
-    if(IS_WAREHOUSE){
-      document.title = 'JD Smart Delivery — ' + PT('panelWh');
-      var wh1 = document.querySelector('header h1 span');
-      if(wh1) wh1.textContent = PT('panelWh');
-      var wh2 = document.querySelector('.login-card h2 span');
-      if(wh2) wh2.textContent = PT('panelWh');
-    } else {
-      document.title = 'JD Smart Delivery — Company Panel';
-    }
+    var panelKey = IS_WAREHOUSE ? 'panelWh' : 'panelCo';
+    document.title = 'JD Smart Delivery — ' + PT(panelKey);
+    var hd1 = document.querySelector('header h1 span');
+    if(hd1) hd1.textContent = PT(panelKey);
+    var hd2 = document.querySelector('.login-card h2 span');
+    if(hd2) hd2.textContent = PT(panelKey);
     document.querySelectorAll('.lang-btn').forEach(function(b){
       b.classList.toggle('sel', b.getAttribute('data-plang') === panelLang);
     });
+    /* Map controls are built once in ensureMap: re-word their
+       title/aria-label so a language switch does not leave the
+       creation language on zoom/compass/live buttons. */
+    if(mapCtls && mapCtls.setTitles)
+      mapCtls.setTitles({ zoomIn: PT('zoomIn'), zoomOut: PT('zoomOut'),
+                          northUp: PT('northUp'), live: PT('fitEveryone') });
   }
   function setPanelLang(lang){
     if(!PSTR[lang]) return;
     panelLang = lang;
     try{ localStorage.setItem('hk_panel_lang_v1', lang); }catch(e){}
     applyPanelLang();
+    if(loginNoteKey && elLoginNote && elLoginNote.style.display !== 'none')
+      elLoginNote.textContent = PT(loginNoteKey);
+    hkRefreshMapLangLabels(); /* shared-place popups + own label are bound once: re-word them now */
     /* dynamic lists carry the language — rebuild them now */
     fbSig = null; chatSigs = {}; alertSig = null;
     if(trafficHandle && trafficHandle.setLang) trafficHandle.setLang(panelLang);
@@ -1317,6 +1387,28 @@
     if(typeof hkHistRefresh === 'function') hkHistRefresh();
   }
 
+  function hkOwnLabel(){
+    return IS_WAREHOUSE ? PT('ownYouWh') : ('GM \u2022 ' + PT('ownYou'));
+  }
+  function hkSharedPopupHtml(name, savedByName){
+    return '<strong>⭐ ' + escapeHtml(name) + '</strong>' +
+      (savedByName ? '<br>' + escapeHtml(PT('savedBy', { name: savedByName })) : '');
+  }
+  function hkRefreshMapLangLabels(){
+    Object.keys(sharedMarkers).forEach(function(k){
+      var m = sharedMarkers[k], d = m && m._hkSharedData;
+      if(!m || !d) return;
+      m.bindPopup(hkSharedPopupHtml(d.name, d.savedByName));
+      if(m.popup && m.popup.setHTML){ try{ m.popup.setHTML(m.popupHtml); }catch(e){} } /* already-open popup re-words too */
+    });
+    if(ownMarker){
+      var ownLabel = hkOwnLabel();
+      var html = '<div class="hk-gm-own"><div class="hk-gm-dot"></div><div class="hk-gm-label">' + escapeHtml(ownLabel) + '</div></div>';
+      try{ ownMarker.setIcon(L.divIcon({ className: '', html: html, iconSize: [110, 58], iconAnchor: [55, 29] })); }catch(e){}
+      ownMarker.bindPopup('<strong>' + escapeHtml(ownLabel) + '</strong>');
+      if(ownMarker.popup && ownMarker.popup.setHTML){ try{ ownMarker.popup.setHTML(ownMarker.popupHtml); }catch(e){} }
+    }
+  }
   var CONNECTED_MS = 360000; /* v3.5: idle drivers heartbeat every 4 min to save battery/data */
 
   var map = null, markers = {}, lastPeople = [];
@@ -1368,7 +1460,7 @@
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
   }
   function updatePersonHeading(p){
-    if(typeof p.lat !== 'number' || typeof p.lng !== 'number' || !window.HKMapUI) return;
+    if(!hkValidLatLng(p.lat, p.lng) || !window.HKMapUI) return;
     var pos = { lat: p.lat, lng: p.lng };
     var h = null;
     if(typeof p.heading === 'number' && isFinite(p.heading))
@@ -1428,9 +1520,11 @@
      and force-refreshed a minute before it expires; a 401 from the
      database means the session is over -> back to the login card. */
   var auth = null, idToken = null, signedIn = false;
+  var hkSessionGen = 0; /* bumped on every showLogin: async work from a previous sign-in must never land in the next one (signedIn alone is true again after a fast re-login) */
   var pollTimer = null, refreshTimer = null, pendingLoginNote = '';
 
-  function showLogin(note){
+  function showLogin(note, noteKey){
+    hkSessionGen++;
     var wasSignedIn = signedIn;
     signedIn = false; idToken = null;
     elUid.textContent = ''; elEmail.textContent = '';
@@ -1461,10 +1555,12 @@
     ownMarker = null;
     lastPeople = []; followId = null; followPaused = false; fleetFitted = false;
     personHeading = {}; personLastPos = {}; personSpeed = {};
-    chatData = {}; chatSigs = {}; chatCollapsed = {}; chatDrafts = {};
+    chatData = {}; chatSigs = {}; chatCollapsed = {}; chatDrafts = {}; chatScroll = {};
     hkTrMem = {}; hkTrPending = {};
     fbSig = null; alertSig = null; alertSeenTs = {}; alertLastBeep = 0;
     alertBaselineDone = false; hkHistBackfillDone = {}; hkLastPlace = {};
+    if(typeof hkHistRetryTimer !== 'undefined' && hkHistRetryTimer){ clearTimeout(hkHistRetryTimer); hkHistRetryTimer = null; }
+    hkHistTodaySig = null; hkPollSeq = (typeof hkPollSeq === 'number' ? hkPollSeq : 0) + 1; /* in-flight poll/history from old session must not land in a new one */
     try{ localStorage.removeItem('hkPanelLastPlace'); }catch(e){}
     try{ localStorage.removeItem('hk_tr_cache_v1'); }catch(e){}
     try{ localStorage.removeItem('jd_shared_places_v1'); }catch(e){}
@@ -1491,7 +1587,11 @@
     elApp.style.display = 'none';
     elLogin.style.display = '';
     if(typeof elPwCard !== 'undefined' && elPwCard) elPwCard.style.display = 'none';
+    var _ok = document.getElementById('loginOk');
+    if(_ok) _ok.style.display = 'none'; /* no stale reset-sent note after sign-out */
+    loginNoteKey = note ? (noteKey || '') : '';
     if(note){ elLoginNote.textContent = note; elLoginNote.style.display = 'block'; }
+    else elLoginNote.style.display = 'none';
   }
   function showApp(email, uid){
     signedIn = true;
@@ -1503,6 +1603,8 @@
     elUid.textContent = uid ? PT('adminUid', { uid: uid }) : '';
     elLoginError.style.display = 'none';
     elLoginNote.style.display = 'none';
+    var _ok2 = document.getElementById('loginOk');
+    if(_ok2) _ok2.style.display = 'none';
     startSpeedTimer();
     if(startOwnWatch) startOwnWatch();
     if(sharedLoader){
@@ -1517,7 +1619,8 @@
       return (typeof claims.exp === 'number') ? claims.exp * 1000 : 0;
     }catch(e){ return 0; }
   }
-  function setToken(tok){
+  function setToken(tok, user){
+    if(user && (!auth || auth.currentUser !== user)) return; /* stale token from a signed-out / switched session must not land in the new one */
     idToken = tok || null;
     if(refreshTimer){ clearTimeout(refreshTimer); refreshTimer = null; }
     var exp = idToken ? tokenExpMs(idToken) : 0;
@@ -1525,48 +1628,54 @@
       var wait = Math.max(5000, exp - Date.now() - 60000);
       refreshTimer = setTimeout(function(){
         if(auth && auth.currentUser){
-          auth.currentUser.getIdToken(true).then(setToken).catch(function(){});
+          var u = auth.currentUser;
+          u.getIdToken(true).then(function(t){ setToken(t, u); }).catch(function(){});
         }
       }, wait);
     }
   }
   function expireSession(){
+    /* Keep pendingLoginNote until onAuthStateChanged consumes it:
+       signOut() is async, and its null callback used to re-run
+       showLogin('') and wipe this note before it could be read. */
     pendingLoginNote = PT('sessionExpired');
     if(auth){ auth.signOut().catch(function(){}); }
-    showLogin(pendingLoginNote);
-    pendingLoginNote = '';
+    showLogin(pendingLoginNote, 'sessionExpired');
   }
   function enterApp(user){
+    pendingLoginNote = ''; /* signed in: an old expired note must not resurface at the next sign-out */
+    var gen = hkSessionGen;
     user.getIdToken().then(function(tok){
-      if(!auth || auth.currentUser !== user) return;
-      setToken(tok);
+      if(gen !== hkSessionGen || !auth || auth.currentUser !== user) return;
+      setToken(tok, user);
       showApp(user.email || '', user.uid || '');
       poll();
       if(!pollTimer) pollTimer = setInterval(poll, 4000) /* v10.4 data */; /* v1.4: was 5 s — closer tracking */
-    }).catch(function(){ expireSession(); });
+    }).catch(function(){
+      /* A token failure from a signed-out / superseded session
+         must not expire the session that replaced it. */
+      if(gen !== hkSessionGen || (auth && auth.currentUser && auth.currentUser !== user)) return;
+      expireSession();
+    });
   }
   function initAuth(){
     if(typeof firebase === 'undefined' || !firebase || typeof firebase.auth !== 'function'){
-      showLogin('');
-      elLoginNote.textContent = PT('libFail');
-      elLoginNote.style.display = 'block';
+      showLogin(PT('libFail'), 'libFail');
       return;
     }
     try{
       firebase.initializeApp(HK_FIREBASE_WEB_CONFIG);
       auth = firebase.auth();
     }catch(e){
-      showLogin('');
-      elLoginNote.textContent = PT('notConfigured');
-      elLoginNote.style.display = 'block';
+      showLogin(PT('notConfigured'), 'notConfigured');
       return;
     }
     auth.onAuthStateChanged(function(user){
       if(user) enterApp(user);
-      else { var n = pendingLoginNote; pendingLoginNote = ''; showLogin(n); }
+      else { var n = pendingLoginNote; pendingLoginNote = ''; showLogin(n, n ? 'sessionExpired' : ''); }
     });
     if(typeof auth.onIdTokenChanged === 'function'){
-      auth.onIdTokenChanged(function(user){ if(user) user.getIdToken().then(setToken).catch(function(){}); });
+      auth.onIdTokenChanged(function(user){ if(user) user.getIdToken().then(function(t){ setToken(t, user); }).catch(function(){}); });
     }
   }
   function authErrText(err, fallbackKey){
@@ -1594,6 +1703,7 @@
     });
   });
   document.getElementById('signOutBtn').addEventListener('click', function(){
+    pendingLoginNote = ''; /* manual sign-out: no session-expired note */
     if(auth) auth.signOut().catch(function(){});
   });
 
@@ -1662,47 +1772,114 @@
     if(nw.length < 6){ pwShowMsg(PT('pwTooShort'), false); return; }
     if(nw !== cf){ pwShowMsg(PT('pwMismatch'), false); return; }
     var user = auth.currentUser;
+    var gen = hkSessionGen;
     var cred = firebase.auth.EmailAuthProvider.credential(user.email, cur);
     user.reauthenticateWithCredential(cred).then(function(){
-      return user.updatePassword(nw);
-    }).then(function(){
+      /* Signed out / a different account signed in while reauth
+         was in flight: the captured user is no longer this
+         session's user -- never change that account's password
+         from here, and say so instead of claiming success. */
+      if(gen !== hkSessionGen || !auth || auth.currentUser !== user){
+        pwShowMsg(PT('pwSignInFirst'), false);
+        return false;
+      }
+      return Promise.resolve(user.updatePassword(nw)).then(function(){ return true; });
+    }).then(function(changed){
+      if(!changed) return; /* aborted above: message already shown */
+      if(gen !== hkSessionGen || !auth || auth.currentUser !== user) return; /* session switched during update: no success note in the new session */
       document.getElementById('pwCurrent').value = '';
       document.getElementById('pwNew').value = '';
       document.getElementById('pwConfirm').value = '';
       pwShowMsg(PT('pwChanged'), true);
     }).catch(function(err){
+      if(gen !== hkSessionGen || !auth || auth.currentUser !== user) return; /* stale failure must not land in the new session */
       pwShowMsg(authErrText(err, 'pwChangeFail'), false);
     });
   });
 
   /* ================= fleet view ================= */
+  /* Freshness is judged on fixTs (when the GPS fix was taken)
+     when the fleet node carries one, so a heartbeat re-write of
+     an old fix can never masquerade as a live driver — the same
+     rule as the customer viewer's nodeFixTs. Old fleet nodes
+     without fixTs fall back to the node write time ts. A bogus
+     fixTs (0 / negative / NaN / non-number) also falls back. */
+  function hkFleetTs(p){
+    if(p && typeof p.fixTs === 'number' && p.fixTs > 0) return p.fixTs;
+    if(p && typeof p.ts === 'number' && p.ts > 0) return p.ts;
+    return null;
+  }
   function isConnected(p, now){
     /* v3.1: Live OFF (off duty) is never "connected", however
        fresh the final offline write is. */
     if(p && p.liveOn === false) return false;
-    return !!(p && typeof p.ts === 'number' && (now - p.ts) <= CONNECTED_MS && (now - p.ts) >= -30000);
+    var t = hkFleetTs(p);
+    return !!(t != null && (now - t) <= CONNECTED_MS && (now - t) >= -30000);
   }
   /* v9.9: every driver on both maps, Live OFF/offline too.
      Coords may be numeric strings or lastLat/lastLng; if a node
      has none (old Live OFF write nulled them), reuse the last
      place this panel saw for that driver (grey van there). */
+  /* Coordinate range gate: poisoned values (999, NaN, Infinity,
+     0,0 no-fix sentinel, booleans/objects, empty strings) must
+     never reach a marker, camera, traffic van or the on-device
+     last-place cache. Numeric strings from old nodes still pass. */
+  function hkCoordNum(v){
+    return (typeof v === 'number') ? v :
+      ((typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
+  }
+  function hkValidLatLng(lat, lng){
+    return typeof lat === 'number' && typeof lng === 'number' &&
+      isFinite(lat) && isFinite(lng) &&
+      lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
+      !(lat === 0 && lng === 0);
+  }
   var hkLastPlace = {};
   try{ hkLastPlace = JSON.parse(localStorage.getItem('hkPanelLastPlace') || '{}') || {}; }catch(e){ hkLastPlace = {}; }
+  if(!hkLastPlace || typeof hkLastPlace !== 'object' || Array.isArray(hkLastPlace)) hkLastPlace = {};
+  function hkSaveLastPlace(){
+    try{
+      if(Object.keys(hkLastPlace).length)
+        localStorage.setItem('hkPanelLastPlace', JSON.stringify(hkLastPlace));
+      else localStorage.removeItem('hkPanelLastPlace');
+    }catch(e){}
+  }
+  /* Purge poisoned cached places left by earlier builds, so a
+     grey van can never resurrect at 999,999 on a later sign-in. */
+  (function(){
+    var dirty = false;
+    Object.keys(hkLastPlace).forEach(function(id){
+      var c = hkLastPlace[id];
+      if(!c || !hkValidLatLng(hkCoordNum(c.lat), hkCoordNum(c.lng))){
+        delete hkLastPlace[id]; dirty = true;
+      }
+    });
+    if(dirty) hkSaveLastPlace();
+  })();
   function hkCoords(p){
     if(!p || !p.id) return false;
-    var la = (p.lat!=null ? Number(p.lat) : Number(p.lastLat));
-    var ln = (p.lng!=null ? Number(p.lng) : Number(p.lastLng));
-    if(isFinite(la) && isFinite(ln) && (la!==0 || ln!==0)){
-      p.lat = la; p.lng = ln;
-      var old = hkLastPlace[p.id];
-      if(!old || old.lat!==la || old.lng!==ln){
-        hkLastPlace[p.id] = { lat: la, lng: ln };
-        try{ localStorage.setItem('hkPanelLastPlace', JSON.stringify(hkLastPlace)); }catch(e){}
+    var pairs = [[p.lat, p.lng], [p.lastLat, p.lastLng]];
+    for(var i = 0; i < pairs.length; i++){
+      var la = hkCoordNum(pairs[i][0]), ln = hkCoordNum(pairs[i][1]);
+      if(hkValidLatLng(la, ln)){
+        p.lat = la; p.lng = ln; p._lastPlace = false;
+        var old = hkLastPlace[p.id];
+        if(!old || old.lat !== la || old.lng !== ln){
+          hkLastPlace[p.id] = { lat: la, lng: ln };
+          hkSaveLastPlace();
+        }
+        return true;
       }
-      return true;
     }
     var c = hkLastPlace[p.id];
-    if(c && isFinite(Number(c.lat)) && isFinite(Number(c.lng))){ p.lat = Number(c.lat); p.lng = Number(c.lng); p._lastPlace = true; return true; }
+    if(c){
+      var cla = hkCoordNum(c.lat), cln = hkCoordNum(c.lng);
+      if(hkValidLatLng(cla, cln)){ p.lat = cla; p.lng = cln; p._lastPlace = true; return true; }
+      delete hkLastPlace[p.id]; hkSaveLastPlace(); /* purge poisoned cache entry */
+    }
+    /* Null the poison so every typeof-number caller downstream
+       (marker, focus, follow camera, traffic getLive) skips it. */
+    p.lat = null; p.lng = null; p._lastPlace = false;
     return false;
   }
   function agoText(ts, now){
@@ -1713,8 +1890,12 @@
     if(m < 60) return PT('agoM', { n: m });
     return PT('agoH', { n: Math.round(m / 60) });
   }
-  function offlineText(p, now){ /* v9.5 offline clock time + how long ago */
-    var ts = p && p.ts;
+  function offlineText(p, now, preferWriteTs){ /* v9.5 offline clock time + how long ago */
+    /* Offline-since is the last fix (fixTs, fallback ts) — the
+       same moment isConnected judged. Live OFF is the exception:
+       its clock is when the driver switched off, the write ts. */
+    var ts = (preferWriteTs && p && typeof p.ts === 'number' && p.ts > 0)
+      ? p.ts : hkFleetTs(p);
     if(typeof ts !== 'number') return PT('lastSeen', { t: PT('unknown') });
     var d = new Date(ts), today = new Date(now);
     var clock = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -1725,17 +1906,27 @@
     return PT('offlineSince', { clock: clock, t: dur });
   }
   function statusOf(p, now){
-    if(p && p.liveOn === false) return { key: 'liveoff', text: PT('liveOff') + ' · ' + offlineText(p, now) };
+    if(p && p.liveOn === false) return { key: 'liveoff', text: PT('liveOff') + ' · ' + offlineText(p, now, true) };
     if(!isConnected(p, now)) return { key: 'offline', text: offlineText(p, now) };
     if(p.delivering) return { key: 'delivering', text: PT('deliveringTo', { name: p.nextName || PT('nextStop') }) };
     if(p.moving) return { key: 'free', text: PT('freeMoving') };
     return { key: 'stopped', text: PT('stopped') };
   }
+  /* Counters on a fleet node whose last write was an earlier
+     day are THAT day's counters (see history backfill below),
+     never today's: an offline-since-yesterday driver must not
+     inflate "Pins today" in the header, his row, or today's
+     history card. */
+  function countersAreToday(p){
+    return !!(p && typeof p.ts === 'number' &&
+      hkDateStr(new Date(p.ts)) === hkDateStr(new Date()));
+  }
   function pinsLine(p){
+    var today = countersAreToday(p);
     return PT('pinsLine', {
-      a: (typeof p.pinnedToday === 'number' ? p.pinnedToday : 0),
-      b: (typeof p.deliveredToday === 'number' ? p.deliveredToday : 0),
-      c: (typeof p.remaining === 'number' ? p.remaining : 0) });
+      a: (today && typeof p.pinnedToday === 'number' ? p.pinnedToday : 0),
+      b: (today && typeof p.deliveredToday === 'number' ? p.deliveredToday : 0),
+      c: (today && typeof p.remaining === 'number' ? p.remaining : 0) });
   }
   /* ================= v10.11 DATE HISTORY =================
      Per-date pins/delivered/left per driver, saved by the driver
@@ -1750,8 +1941,11 @@
   }
   var hkHistBackfillDone = {};
   var hkHistSeq = 0;
+  var hkHistRetryTimer = null;
+  var hkHistTodaySig = null;
   function hkBackfillHistory(people){
     if(!signedIn) return;
+    var gen = hkSessionGen;
     var today = hkDateStr(new Date());
     (people || []).forEach(function(p){
       if(!p || !p.id || typeof p.ts !== 'number') return;
@@ -1764,14 +1958,14 @@
       if(hkHistBackfillDone[key]) return;
       hkHistBackfillDone[key] = 1;
       var url = HK_FIREBASE_BASE + '/live/jd-history-v1/' + d + '/' + encodeURIComponent(p.id) + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '');
-      fetch(url).then(function(r){ if(!r.ok) throw new Error('hist http'); return r.json(); })
+      fetch(url, { signal: hkTimeoutSignal(8000) }).then(function(r){ if(!r.ok) throw new Error('hist http'); return r.json(); }) /* hung backfill read must reach catch: done-flag clears, retry next poll */
         .then(function(existing){
-          if(existing || !signedIn) return null;
-          return fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          if(existing || !signedIn || gen !== hkSessionGen) return null; /* never PUT with a previous session's token into the next session */
+          return fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, signal: hkTimeoutSignal(10000),
             body: JSON.stringify({ pinned: pinned, delivered: delivered,
               left: (typeof p.remaining === 'number') ? p.remaining : 0, ts: p.ts }) })
             .then(function(r2){ if(!r2.ok) throw new Error('hist put'); });
-        }).catch(function(){ delete hkHistBackfillDone[key]; /* transient failure: retry next poll, not never */ });
+        }).catch(function(){ if(gen === hkSessionGen) delete hkHistBackfillDone[key]; /* transient failure: retry next poll, not never; a stale failure must not clear the new session's done-flag */ });
     });
   }
   function hkHistRows(date, entries){
@@ -1813,31 +2007,49 @@
   function hkShowHistory(date){
     var box = document.getElementById('histBox');
     if(!box) return;
+    if(hkHistRetryTimer){ clearTimeout(hkHistRetryTimer); hkHistRetryTimer = null; }
+    if(date !== hkDateStr(new Date())) hkHistTodaySig = null; /* leaving Today invalidates its sig */
     if(!date){ hkHistSeq++; box.innerHTML = ''; box.style.display = 'none'; return; }
     if(date > hkDateStr(new Date())){ hkHistSeq++; hkHistRows(date, {}); return; }
     if(date === hkDateStr(new Date())){
       hkHistSeq++; /* a slow past-date fetch must not overwrite today */
       var entries = {};
       lastPeople.forEach(function(p){
+        var today = countersAreToday(p);
         if(p && p.id) entries[p.id] = {
-          pinned: (typeof p.pinnedToday === 'number') ? p.pinnedToday : 0,
-          delivered: (typeof p.deliveredToday === 'number') ? p.deliveredToday : 0,
-          left: (typeof p.remaining === 'number') ? p.remaining : 0 };
+          pinned: (today && typeof p.pinnedToday === 'number') ? p.pinnedToday : 0,
+          delivered: (today && typeof p.deliveredToday === 'number') ? p.deliveredToday : 0,
+          left: (today && typeof p.remaining === 'number') ? p.remaining : 0 };
       });
+      var sig = panelLang + '|' + date + '|' + JSON.stringify(entries) + '|' +
+        lastPeople.map(function(p){ return p && p.id ? p.id + '=' + (p.name || '') : ''; }).join(',');
+      if(sig === hkHistTodaySig && box.style.display !== 'none') return;
+      hkHistTodaySig = sig;
       hkHistRows(date, entries);
       return;
     }
+    hkHistTodaySig = null;
     box.style.display = ''; box.textContent = '…';
     var seq = ++hkHistSeq;
-    fetch(HK_FIREBASE_BASE + '/live/jd-history-v1/' + date + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(obj){ if(signedIn && seq === hkHistSeq) hkHistRows(date, (obj && typeof obj === 'object') ? obj : {}); })
-      .catch(function(){ if(signedIn && seq === hkHistSeq) hkHistRows(date, {}); });
+    var gen = hkSessionGen;
+    fetch(HK_FIREBASE_BASE + '/live/jd-history-v1/' + date + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''), { signal: hkTimeoutSignal(8000) }) /* hung history read must reach catch: serverRetry + timed retry, never '…' forever */
+      .then(function(r){ if(!r.ok) throw new Error('hist http ' + r.status); return r.json(); })
+      .then(function(obj){ if(signedIn && gen === hkSessionGen && seq === hkHistSeq) hkHistRows(date, (obj && typeof obj === 'object') ? obj : {}); })
+      /* A failed fetch is not "no history saved": say so, and
+         really retry (the wording promises retrying). */
+      .catch(function(){ if(signedIn && gen === hkSessionGen && seq === hkHistSeq){ box.style.display = ''; box.textContent = PT('serverRetry');
+        hkHistRetryTimer = setTimeout(function(){ hkHistRetryTimer = null;
+          var inp = document.getElementById('histDate');
+          if(signedIn && gen === hkSessionGen && seq === hkHistSeq && inp && inp.value === date) hkShowHistory(date);
+        }, 10000); } });
   }
-  function hkHistRefresh(){
+  function hkHistRefresh(todayOnly){
     var box = document.getElementById('histBox');
     var inp = document.getElementById('histDate');
-    if(box && inp && box.style.display !== 'none' && inp.value) hkShowHistory(inp.value);
+    if(!box || !inp || box.style.display === 'none' || !inp.value) return;
+    inp.max = hkDateStr(new Date()); /* midnight rollover */
+    if(todayOnly && inp.value !== hkDateStr(new Date())) return; /* past dates: no fetch every poll */
+    hkShowHistory(inp.value);
   }
   (function(){
     var inp = document.getElementById('histDate');
@@ -1877,30 +2089,34 @@
     if(window.HKMapUI){
       mapCtls = HKMapUI.addControls(map, document.getElementById('fleetMap'), {
         liveTitle: PT('fitEveryone'),
+        titles: { zoomIn: PT('zoomIn'), zoomOut: PT('zoomOut'),
+                  northUp: PT('northUp'), live: PT('fitEveryone') },
         onLive: function(){
           /* dot tap = back to live: resume selected driver, else fit everyone */
           followPaused = false; if(map){ map.hkFollowOff=false; map.hkGestureActive=false; map.hkGestureUntil=0; try{ map.gl.resize(); if(map.gl.dragPan) map.gl.dragPan.enable(); if(map.gl.touchZoomRotate) map.gl.touchZoomRotate.enable(); }catch(e){} }
           var _sel=null; lastPeople.forEach(function(q){ if(followId && q.id===followId) _sel=q; });
-          if(_sel && typeof _sel.lat==='number'){ focusPerson(_sel); }
+          if(_sel && hkValidLatLng(_sel.lat, _sel.lng)){ focusPerson(_sel); }
           else { followId = null; followPaused = false; if(mapCtls) mapCtls.setLiveOn(true); fitFleet(); }
         }
       });
       mapCtls.setLiveOn(true);
     }
-    if(window.HKTraffic) trafficHandle = HKTraffic.attach(map, document.getElementById('fleetMap'), { sharedPlaces: true, fleet: true, lang: panelLang, getFleet: function(){ var now=Date.now(); return lastPeople.filter(function(q){ return q && q.id && hkCoords(q); }).map(function(q){ return { id:q.id, lat:q.lat, lng:q.lng, heading:(personHeading[q.id]!=null?personHeading[q.id]:q.heading), online:isConnected(q,now), name:q.name||q.id, photo:q.photo||'', car:q.carNumber||'' }; }); } /* v9.9 ALL drivers incl Live OFF/offline, grey */, getLive: function(){ var p=null,now=Date.now(); for(var i=0;i<lastPeople.length;i++){ var q=lastPeople[i]; if(typeof q.lat!=='number'||typeof q.lng!=='number') continue; if(followId && q.id===followId){p=q;break;} if(!p && q.delivering && isConnected(q,now)) p=q; } if(!p) for(var j=0;j<lastPeople.length;j++){ var r=lastPeople[j]; if(typeof r.lat==='number'&&typeof r.lng==='number'&&isConnected(r,now)){p=r;break;} } if(!p) for(var k=0;k<lastPeople.length;k++){ var u=lastPeople[k]; if(typeof u.lat==='number'&&typeof u.lng==='number'){p=u;break;} } return p ? {lat:p.lat,lng:p.lng,heading:(personHeading[p.id]!=null?personHeading[p.id]:p.heading),speed:isConnected(p,now) ? p.speedKmh : null,van:{photo:p.photo||'',car:p.carNumber||''}} : null; } }); /* v9.2 jam van always: selected > delivering > online > any; offline speed cleared */
+    if(window.HKTraffic) trafficHandle = HKTraffic.attach(map, document.getElementById('fleetMap'), { sharedPlaces: true, fleet: true, lang: panelLang, getFleet: function(){ var now=Date.now(); return lastPeople.filter(function(q){ return q && q.id && hkCoords(q); }).map(function(q){ return { id:q.id, lat:q.lat, lng:q.lng, heading:(personHeading[q.id]!=null?personHeading[q.id]:q.heading), online:isConnected(q,now), name:q.name||q.id, photo:q.photo||'', car:q.carNumber||'' }; }); } /* v9.9 ALL drivers incl Live OFF/offline, grey */, getLive: function(){ var p=null,now=Date.now(); for(var i=0;i<lastPeople.length;i++){ var q=lastPeople[i]; if(!hkValidLatLng(q.lat,q.lng)) continue; if(followId && q.id===followId){p=q;break;} if(!p && q.delivering && isConnected(q,now)) p=q; } if(!p) for(var j=0;j<lastPeople.length;j++){ var r=lastPeople[j]; if(hkValidLatLng(r.lat,r.lng)&&isConnected(r,now)){p=r;break;} } if(!p) for(var k=0;k<lastPeople.length;k++){ var u=lastPeople[k]; if(hkValidLatLng(u.lat,u.lng)){p=u;break;} } return p ? {lat:p.lat,lng:p.lng,heading:(personHeading[p.id]!=null?personHeading[p.id]:p.heading),speed:isConnected(p,now) ? p.speedKmh : null,van:{photo:p.photo||'',car:p.carNumber||''}} : null; } }); /* v9.2 jam van always: selected > delivering > online > any; offline speed cleared */
     /* v8.4 shared customer places: orange stars on panel map */
     (function(){ function loadShared(){ if(!signedIn) return;
-      fetch(HK_FIREBASE_BASE + '/live/jd-shared-places-v1.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '')).then(function(r){return r.ok?r.json():null;})
-      .then(function(j){ if(!signedIn||!j||typeof j!=='object') return;
-        Object.keys(sharedMarkers).forEach(function(k){ if(!j[k]||!j[k].name){ try{ map.removeLayer(sharedMarkers[k]); }catch(e){} delete sharedMarkers[k]; } });
-        Object.keys(j).forEach(function(k){ var o=j[k]; if(!o||!o.name||!isFinite(Number(o.lat))||!isFinite(Number(o.lng))) return;
+      var gen = hkSessionGen;
+      fetch(HK_FIREBASE_BASE + '/live/jd-shared-places-v1.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''), { signal: hkTimeoutSignal(8000) }).then(function(r){return r.ok?r.json().then(function(j){return j||{};}):null;})
+      .then(function(j){ if(!signedIn||gen!==hkSessionGen||!j||typeof j!=='object') return; /* empty node (null) = all deleted: clear stars; HTTP error above stays null = keep */ 
+        Object.keys(sharedMarkers).forEach(function(k){ if(!j[k]||!j[k].name||!hkValidLatLng(hkCoordNum(j[k].lat),hkCoordNum(j[k].lng))){ try{ map.removeLayer(sharedMarkers[k]); }catch(e){} delete sharedMarkers[k]; } });
+        Object.keys(j).forEach(function(k){ var o=j[k]; if(!o||!o.name||!hkValidLatLng(hkCoordNum(o.lat),hkCoordNum(o.lng))) return;
           var sig=String(o.name)+'|'+o.lat+'|'+o.lng+'|'+(o.savedByName||'');
           if(sharedMarkers[k] && sharedMarkers[k]._hkSharedSig===sig) return;
           if(sharedMarkers[k]){ try{ map.removeLayer(sharedMarkers[k]); }catch(e){} delete sharedMarkers[k]; }
           var html='<div style="text-align:center;pointer-events:none;"><div style="font-size:28px;line-height:1;">⭐</div>'+
             '<div style="display:inline-block;max-width:180px;background:#e65100;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;">'+escapeHtml(o.name)+'</div></div>';
           var m=L.marker([Number(o.lat),Number(o.lng)],{icon:L.divIcon({className:'hk-shared-place',html:html,iconSize:[190,56],iconAnchor:[95,28]})}).addTo(map);
-          m.bindPopup('<strong>⭐ '+escapeHtml(o.name)+'</strong>'+(o.savedByName?'<br>'+escapeHtml(PT('savedBy',{name:o.savedByName})):''));
+          m.bindPopup(hkSharedPopupHtml(o.name, o.savedByName || ''));
+          m._hkSharedData={ name: o.name, savedByName: o.savedByName || '' }; /* language switch re-words popup from this */
           m._hkSharedSig=sig; sharedMarkers[k]=m; }); }).catch(function(){}); }
       sharedLoader = loadShared; loadShared();
       if(!sharedTimer) sharedTimer = setInterval(loadShared,300000); })();
@@ -1926,9 +2142,9 @@
           if(!signedIn) return;
           if(!pos || !pos.coords) return;
           var lat=pos.coords.latitude, lng=pos.coords.longitude;
-          if(typeof lat!=='number' || typeof lng!=='number') return;
+          if(!hkValidLatLng(lat, lng)) return;
           if(!ownMarker){
-            var ownLabel = IS_WAREHOUSE ? PT('ownYouWh') : ('GM \u2022 ' + PT('ownYou'));
+            var ownLabel = hkOwnLabel();
             var html='<div class="hk-gm-own"><div class="hk-gm-dot"></div><div class="hk-gm-label">'+escapeHtml(ownLabel)+'</div></div>';
             ownMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:html,iconSize:[110,58],iconAnchor:[55,29]}),zIndexOffset:1000}).addTo(map);
             ownMarker.bindPopup('<strong>'+escapeHtml(ownLabel)+'</strong>');
@@ -1951,7 +2167,7 @@
     };
   }
   function focusPerson(p){
-    if(!map || typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
+    if(!map || !p || !hkValidLatLng(p.lat, p.lng)) return;
     followId = p.id; followPaused = false;
     if(mapCtls) mapCtls.setLiveOn(true);
     map.hkUserZoom = null;
@@ -1990,16 +2206,17 @@
     if(!signedIn || !idToken) return;
     var label = p.name || p.id;
     hkConfirmRemove(label, function(){
-    fetch(HK_FIREBASE_BASE + '/fleet/' + encodeURIComponent(p.id) + '.json?auth=' + encodeURIComponent(idToken), { method: 'DELETE' })
+    var gen = hkSessionGen;
+    fetch(HK_FIREBASE_BASE + '/fleet/' + encodeURIComponent(p.id) + '.json?auth=' + encodeURIComponent(idToken), { method: 'DELETE', signal: hkTimeoutSignal(10000) }) /* hung delete must reach catch: removeFail, never silent limbo */
       .then(function(r){
-        if(!signedIn) return; /* signed out mid-flight */
+        if(!signedIn || gen !== hkSessionGen) return; /* signed out / re-signed-in mid-flight: its 401 must not expire the new session */
         if(r.status === 401){ expireSession(); return; }
         if(!r.ok) throw new Error('delete failed');
         var mk = markers[p.id];
         if(mk && map){ try{ map.removeLayer(mk); }catch(e){} delete markers[p.id]; }
         render(lastPeople.filter(function(x){ return x.id !== p.id; }), Date.now());
       })
-      .catch(function(){ if(signedIn) elMsg.textContent = PT('removeFail', { name: label }); });
+      .catch(function(){ if(signedIn && gen === hkSessionGen) elMsg.textContent = PT('removeFail', { name: label }); });
     });
   }
 
@@ -2053,8 +2270,8 @@
     }catch(e){}
     return null;
   }
-  function hkTrCacheSet(key, val){
-    if(!signedIn) return; /* in-flight translation landing after sign-out must not re-cache chat text */
+  function hkTrCacheSet(key, val, gen){
+    if(!signedIn || gen !== hkSessionGen) return; /* in-flight translation landing after sign-out / re-login must not re-cache chat text */
     hkTrMem[key] = val;
     try{
       var all = JSON.parse(localStorage.getItem('hk_tr_cache_v1') || '{}');
@@ -2071,9 +2288,11 @@
     if(hit) return Promise.resolve(hit);
     if(hkTrPending[key]) return hkTrPending[key];
     if(typeof fetch !== 'function') return Promise.resolve(null);
+    var gen = hkSessionGen;
     var p = fetch('https://api.mymemory.translated.net/get?q=' +
         encodeURIComponent(String(text).slice(0, 500)) +
-        '&langpair=' + encodeURIComponent(hkTrCode(src) + '|' + hkTrCode(tgt)))
+        '&langpair=' + encodeURIComponent(hkTrCode(src) + '|' + hkTrCode(tgt)),
+        { signal: hkTimeoutSignal(8000) }) /* hung translate must reach catch: pending clears, original stays */
       .then(function(r){ return r.json(); })
       .then(function(d){
         var tr = (d && d.responseData && typeof d.responseData.translatedText === 'string')
@@ -2083,11 +2302,11 @@
            /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID (SOURCE|TARGET|EMAIL)|NO QUERY SPECIFIED/i.test(tr))
           return null;
         if(tr === String(text).trim()) return null;
-        hkTrCacheSet(key, tr);
+        hkTrCacheSet(key, tr, gen);
         return tr;
       })
       .catch(function(){ return null; })
-      .then(function(v){ delete hkTrPending[key]; return v; });
+      .then(function(v){ if(hkTrPending[key] === p) delete hkTrPending[key]; return v; });
     hkTrPending[key] = p;
     return p;
   }
@@ -2095,8 +2314,9 @@
     try{
       var src = hkTrMsgLang(m);
       if(!myLang || src === myLang || hkTrSkip(m.text)) return;
+      var gen = hkSessionGen;
       hkTrTranslate(m.text, src, myLang).then(function(tr){
-        if(!tr) return;
+        if(!tr || gen !== hkSessionGen) return;
         txEl.textContent = tr;
         origEl.textContent = '🌐 ' + m.text;
         origEl.style.display = 'block';
@@ -2106,8 +2326,10 @@
 
   var chatData = {};      /* token -> sorted message array */
   var chatSigs = {};      /* token -> last rendered signature */
+  var hkChatSeq = 0;      /* newest refreshChats only: a slow older answer must not overwrite newer chats */
   var chatCollapsed = {}; /* personId -> true when collapsed */
   var chatDrafts = {};    /* token -> unsent reply (rows rebuild every poll) */
+  var chatScroll = {};    /* token -> {top, atBottom}: reading history must not be yanked to the bottom on every poll rebuild */
 
   function sortedChatMsgs(chatObj){
     if(!chatObj || typeof chatObj !== 'object') return [];
@@ -2118,7 +2340,13 @@
   function chatMsgSig(msgs){
     return panelLang + '|' + msgs.map(function(m){ return m.from + ':' + m.ts + ':' + (m.lang || '') + ':' + m.text; }).join('|');
   }
-  function fillChatMsgs(box, msgs, driverName){
+  function fillChatMsgs(box, msgs, driverName, token){
+    var saved = token ? chatScroll[token] : null;
+    /* Live box: trust its current position. Detached rebuild: trust
+       the saved position. No saved position = first fill = bottom. */
+    var stickBottom = !saved || saved.atBottom;
+    if(box.scrollHeight > 0 && box.clientHeight > 0)
+      stickBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 40;
     box.innerHTML = '';
     if(!msgs.length){
       var em = document.createElement('div');
@@ -2147,10 +2375,31 @@
       }
       box.appendChild(b);
     });
-    box.scrollTop = box.scrollHeight;
+    var myState = null;
+    function applyScroll(){
+      if(stickBottom) box.scrollTop = box.scrollHeight;
+      else if(saved) box.scrollTop = saved.top;
+      /* Detached rebuild has no layout (heights 0): recording here
+         would overwrite the saved position with a fake atBottom. */
+      if(token && box.clientHeight > 0){
+        chatScroll[token] = { top: box.scrollTop,
+          atBottom: (box.scrollHeight - box.scrollTop - box.clientHeight) <= 40 };
+        myState = chatScroll[token];
+      }
+    }
+    applyScroll();
+    /* Rebuilt rows are still detached here (scrollTop clamps to 0):
+       re-apply once the row is in the page — unless the GM already
+       scrolled in the meantime (their position wins). */
+    if(typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(function(){
+        if(!box.isConnected) return;
+        if(token && myState && chatScroll[token] !== myState) return;
+        applyScroll();
+      });
   }
   function buildChats(p){
-    var links = (Array.isArray(p.liveLinks) ? p.liveLinks : []).filter(function(l){ return l && l.token; });
+    var links = (Array.isArray(p.liveLinks) ? p.liveLinks : []).filter(function(l){ return l && hkValidLiveToken(l.token); });
     if(!links.length) return null;
     var wrap = document.createElement('div');
     wrap.className = 'chats';
@@ -2176,7 +2425,11 @@
       var msgs = document.createElement('div');
       msgs.className = 'chat-msgs';
       msgs.setAttribute('data-chat-msgs', l.token);
-      fillChatMsgs(msgs, chatData[l.token] || [], p.name);
+      msgs.addEventListener('scroll', function(){
+        chatScroll[l.token] = { top: msgs.scrollTop,
+          atBottom: (msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight) <= 40 };
+      });
+      fillChatMsgs(msgs, chatData[l.token] || [], p.name, l.token);
       var rowEl = document.createElement('div');
       rowEl.className = 'chat-sendrow';
       var inp = document.createElement('input');
@@ -2202,17 +2455,20 @@
   }
   function refreshChats(){
     if(!signedIn || typeof fetch !== 'function') return Promise.resolve();
+    var gen = hkSessionGen;
+    var seq = ++hkChatSeq;
     var driverByToken = {};
     lastPeople.forEach(function(p){
       (Array.isArray(p.liveLinks) ? p.liveLinks : []).forEach(function(l){
-        if(l && l.token) driverByToken[l.token] = p.name || '';
+        if(l && hkValidLiveToken(l.token)) driverByToken[l.token] = p.name || '';
       });
     });
     var jobs = Object.keys(driverByToken).map(function(token){
-      return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
+      return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''),
+        { signal: (typeof AbortSignal!=='undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined }) /* hung chat fetches must not pile up on every poll render */
         .then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); return r.json(); })
         .then(function(chatObj){
-          if(!signedIn) return; /* signed out mid-flight */
+          if(!signedIn || gen !== hkSessionGen || seq !== hkChatSeq) return; /* signed out / re-signed-in / superseded mid-flight: old chats must not land in the new session or overwrite newer ones */
           var msgs = sortedChatMsgs(chatObj);
           var sig = chatMsgSig(msgs);
           if(chatSigs[token] === sig) return;
@@ -2220,22 +2476,24 @@
           chatData[token] = msgs;
           var box = null;
           elList.querySelectorAll('[data-chat-msgs]').forEach(function(b){ if(b.getAttribute('data-chat-msgs') === token) box = b; });
-          if(box) fillChatMsgs(box, msgs, driverByToken[token]);
+          if(box) fillChatMsgs(box, msgs, driverByToken[token], token);
         })
         .catch(function(){ /* a thread hiccup never breaks the fleet view */ });
     });
     return Promise.all(jobs);
   }
   function gmSend(token, input){
-    if(!signedIn || typeof fetch !== 'function') return Promise.resolve();
+    if(!signedIn || !hkValidLiveToken(token) || typeof fetch !== 'function') return Promise.resolve();
     var text = (input.value || '').slice(0, 500).trim();
     if(!text || input._hkSending) return Promise.resolve();
     input._hkSending = true; input.value = '';
     chatDrafts[token] = '';
+    var gen = hkSessionGen;
     return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: 'gm', text: text, ts: Date.now(), lang: panelLang })
-    }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); input._hkSending = false; return refreshChats(); }).catch(function(){ input._hkSending = false; if(signedIn && !input.value){ input.value = text; chatDrafts[token] = text; } });
+      body: JSON.stringify({ from: 'gm', text: text, ts: Date.now(), lang: panelLang }),
+      signal: hkTimeoutSignal(10000) /* hung send must reach catch: draft restored, input unlatched */
+    }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); input._hkSending = false; if(gen !== hkSessionGen) return; return refreshChats(); }).catch(function(){ input._hkSending = false; if(signedIn && gen === hkSessionGen && !input.value){ input.value = text; chatDrafts[token] = text; } });
   }
 
   /* v2.4: customer emoji-face feedback lives at
@@ -2382,13 +2640,15 @@
   document.addEventListener('pointerdown', primeAlertAudio, { passive: true });
   function resolveAlert(p){
     if(!signedIn || !idToken || !p || !p.id) return Promise.resolve();
+    var gen = hkSessionGen;
     return fetch(HK_FIREBASE_BASE + '/fleet/' + encodeURIComponent(p.id) +
         '/alert.json?auth=' + encodeURIComponent(idToken), {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'resolved', resolvedAt: Date.now() })
+        body: JSON.stringify({ status: 'resolved', resolvedAt: Date.now() }),
+        signal: hkTimeoutSignal(10000) /* hung resolve must reach catch: alertResolveFail, banner stays */
       })
       .then(function(r){
-        if(!signedIn) return;
+        if(!signedIn || gen !== hkSessionGen) return; /* its 401 must not expire a newer session */
         if(r.status === 401){ expireSession(); return; }
         if(!r.ok) throw new Error('resolve failed');
         /* optimistic: hide now, next poll confirms */
@@ -2398,7 +2658,7 @@
         alertSig = null;
         render(lastPeople, Date.now());
       })
-      .catch(function(){ if(signedIn) elMsg.textContent = PT('alertResolveFail'); });
+      .catch(function(){ if(signedIn && gen === hkSessionGen) elMsg.textContent = PT('alertResolveFail'); });
   }
   function renderAlerts(people){
     var box = document.getElementById('alertBox');
@@ -2491,9 +2751,21 @@
       mapBtn.type = 'button'; mapBtn.className = 'alert-map';
       mapBtn.textContent = PT('alertMap');
       mapBtn.addEventListener('click', function(){
-        focusPerson({ id: p.id,
-          lat: (typeof a.lat === 'number') ? a.lat : p.lat,
-          lng: (typeof a.lng === 'number') ? a.lng : p.lng });
+        /* Show the ALERT spot and stay there: focusPerson would
+           follow the driver, so the next poll yanked the camera
+           from the accident place to wherever the van is now.
+           Follow stays paused (Live button / driver tap resumes). */
+        var _ala = hkCoordNum(a.lat), _aln = hkCoordNum(a.lng);
+        var _lat = hkValidLatLng(_ala, _aln) ? _ala : p.lat;
+        var _lng = hkValidLatLng(_ala, _aln) ? _aln : p.lng;
+        if(map && hkValidLatLng(_lat, _lng)){
+          followPaused = true; followManualAt = Date.now();
+          if(mapCtls) mapCtls.setLiveOn(false);
+          map.hkUserZoom = null;
+          map.hkEaseCamera({ lat: _lat, lng: _lng, zoom: 14, force: true, forceZoom: true,
+            duration: 700, bearing: map.hkBearing() });
+          map.hkFollowOff = true; /* force:true cleared it; alert view must not be followed away */
+        }
         var fm = document.getElementById('fleetMap');
         if(fm && fm.scrollIntoView) fm.scrollIntoView();
       });
@@ -2518,15 +2790,15 @@
     var seen = {};
     lastPeople.forEach(function(p){
       if(!p || !p.id) return;
-      pinsTotal += (typeof p.pinnedToday === 'number') ? p.pinnedToday : 0;
+      pinsTotal += (countersAreToday(p) && typeof p.pinnedToday === 'number') ? p.pinnedToday : 0;
       var conn = isConnected(p, now);
       if(conn) connected++;
-      hkCoords(p); /* v9.9 Live OFF/offline grey van at last place */
-      if(typeof p.lat === 'number' && typeof p.lng === 'number' && map){
+      if(hkCoords(p) && map){ /* v9.9 Live OFF/offline grey van at last place; poisoned coords get no marker */
         seen[p.id] = true;
         var st = statusOf(p, now);
         updatePersonHeading(p);
         var mk = markers[p.id];
+        var _sig = (p.role||'')+'|'+(p.photo||'')+'|'+(p.carNumber||'')+'|'+conn+'|'+(p.delivering?1:0);
         if(!mk){
           (function(person){
             mk = L.marker([person.lat, person.lng], {
@@ -2534,14 +2806,13 @@
               onClick: function(){ var cur = null; lastPeople.forEach(function(q){ if(q.id === person.id) cur = q; }); focusPerson(cur || person); }
             }).addTo(map);
           })(p);
-          markers[p.id] = mk;
+          markers[p.id] = mk; mk._hkIconSig = _sig;
         } else {
           mk.setLatLngSmooth([p.lat, p.lng], null, function(gp){ /* v10.5 selected van+camera together */
             if(map && fleetFitted && followId === p.id && !followPaused && !map.hkFollowOff && !map.hkGestureActive && Date.now() >= (map.hkGestureUntil||0)) /* 2026-12-21 hand wins */
               map.hkEaseCamera({ lat: gp.lat, lng: gp.lng, smoothFrame: true,
                 bearing: (personHeading[p.id] == null ? map.hkBearing() : personHeading[p.id]), paddingTop: Math.round(((map.gl && map.gl.getContainer && map.gl.getContainer().clientHeight) || 600) * 0.44) });
           });
-          var _sig = (p.photo||'')+'|'+(p.carNumber||'')+'|'+conn+'|'+(p.delivering?1:0);
           if(mk._hkIconSig !== _sig){ mk._hkIconSig = _sig; try{ mk.setIcon(iconFor(p, conn)); }catch(e){} }
         }
         applyMarkerFacing(p.id);
@@ -2559,7 +2830,7 @@
       fleetFitted = true;
       if(followPaused || map.hkFollowOff){ /* hand already moved map: no first-fit yank */ }
       else {
-      var _on = lastPeople.filter(function(p){ return isConnected(p, now) && typeof p.lat === 'number'; });
+      var _on = lastPeople.filter(function(p){ return isConnected(p, now) && hkValidLatLng(p.lat, p.lng); });
       if(_on.length === 1 && !followId){ followId = _on[0].id; focusPerson(_on[0]); } /* one online: camera to van, not world */
       else fitFleet();
       }
@@ -2568,20 +2839,21 @@
     if(map && fleetFitted && followId && !followPaused && !map.hkFollowOff && !map.hkGestureActive && Date.now() >= (map.hkGestureUntil||0)){ /* 2026-12-21 hand wins, poll never fights drag */
       var fp = null;
       lastPeople.forEach(function(p){ if(p.id === followId) fp = p; });
-      if(fp && typeof fp.lat === 'number' && typeof fp.lng === 'number'){
+      if(fp && hkValidLatLng(fp.lat, fp.lng)){
         var fmk = markers[followId], fpos = (fmk && fmk.getLatLng) ? fmk.getLatLng() : fp;
         map.hkEaseCamera({ lat: fpos.lat, lng: fpos.lng, duration: 700, linear: true,
           bearing: (personHeading[followId] == null ? map.hkBearing() : personHeading[followId]), paddingTop: Math.round(((map.gl && map.gl.getContainer && map.gl.getContainer().clientHeight) || 600) * 0.44) }); /* v9.1 Google nav lower-third nose-up */
       }
     }
     renderAlerts(lastPeople);
+    hkHistRefresh(true); /* an open Today history card stays live, not frozen at click time */
     var _total = lastPeople.filter(function(p){ return p && p.id; }).length; elCount.textContent = PT('connectedNow', { n: connected, o: Math.max(0,_total-connected), t: _total }); /* v9.2 online+offline+total all shown */
     elPins.textContent = PT('pinsToday', { n: pinsTotal });
     hkBackfillHistory(lastPeople); /* v10.11 rescue earlier-day counters still on fleet nodes */
     elMsg.textContent = lastPeople.length ? PT('updated', { t: new Date(now).toLocaleTimeString() }) : PT('nobodyYet');
     var _ae = document.activeElement;
     if(_ae && elList.contains(_ae) && (_ae.tagName === 'INPUT' || _ae.tagName === 'TEXTAREA')){
-      refreshChats(); return; /* office is typing: never rebuild chat DOM under focus */
+      renderFeedback(lastPeople); refreshChats(); return; /* office is typing: never rebuild chat DOM under focus (feedback box is separate, keep it live) */
     }
     elList.innerHTML = '';
     if(!lastPeople.length){
@@ -2643,29 +2915,35 @@
     });
   }
 
+  var hkPollSeq = 0;
   function poll(){
     if(!signedIn || !idToken || typeof fetch !== 'function') return Promise.resolve();
+    /* 4 s interval vs 8 s timeout: polls overlap on weak signal.
+       Only the newest may render or expire the session — a slow
+       older answer must not resurrect stale fleet data, and its
+       401 (old token) must not sign out a refreshed session. */
+    var seq = ++hkPollSeq;
     return fetch(HK_FIREBASE_BASE + '/fleet.json?auth=' + encodeURIComponent(idToken),
       { signal: (typeof AbortSignal!=='undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined }) /* weak signal: hung polls must not pile up */
       .then(function(r){
-        if(!signedIn) return null; /* signed out mid-flight: no session-expired note */
+        if(!signedIn || seq !== hkPollSeq) return null; /* signed out / superseded mid-flight */
         if(r.status === 401 || r.status === 403){ expireSession(); return null; }
         if(!r.ok) throw new Error('http '+r.status);
         return r.json();
       })
       .then(function(obj){
-        if(!signedIn) return; /* signed out mid-flight: never render fleet */
+        if(!signedIn || seq !== hkPollSeq) return; /* signed out / superseded: never render fleet */
         var arr = [];
         if(obj && typeof obj === 'object'){
           Object.keys(obj).forEach(function(k){ var p = obj[k]; if(p && typeof p === 'object'){ p.id = k; arr.push(p); } }); /* v9.2 fleet key is the id: duplicate p.id hid a person/marker */
         }
         render(arr, Date.now());
       })
-      .catch(function(){ if(signedIn){ if(lastPeople.length) render(lastPeople, Date.now()); elMsg.textContent = PT('serverRetry'); } });
+      .catch(function(){ if(signedIn && seq === hkPollSeq){ if(lastPeople.length) render(lastPeople, Date.now()); elMsg.textContent = PT('serverRetry'); } });
   }
 
   window.HKFleet = {
-    statusOf: statusOf, isConnected: isConnected, agoText: agoText,
+    statusOf: statusOf, isConnected: isConnected, fleetTs: hkFleetTs, agoText: agoText,
     render: render, pollNow: poll, refreshChats: refreshChats,
     chats: function(){ return chatData; },
     people: function(){ return lastPeople; },

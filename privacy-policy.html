@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JD Smart Delivery System - Privacy Policy</title>
+<meta name="description" content="Privacy policy for the JD Smart Delivery System app and panels.">
+<meta property="og:title" content="JD Smart Delivery System - Privacy Policy">
+<meta property="og:description" content="Privacy policy for the JD Smart Delivery System app and panels.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b5fa5" />
+<meta property="og:image" content="logo.png" />
+<link rel="icon" type="image/png" href="logo.png" />
 <style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 18px;line-height:1.65;color:#16303f;overflow-wrap:anywhere}h1{color:#0a2540}h2{color:#00695c;margin-top:28px}</style>
 </head>
 <body>
@@ -102,7 +109,8 @@ an approximate area to search near.</li>
 OSRM, Photon, Overpass), <strong>Esri</strong>, <strong>OpenTopoMap</strong>
 and <strong>OpenFreeMap</strong> provide map tiles, road names, place
 search and route lines. Route requests include the driver and
-destination coordinates. The same place-search text you typed is
+destination coordinates, and reverse-geocode requests (to name
+the road the driver is on) include the driver's coordinates. The same place-search text you typed is
 also sent to Photon, Nominatim and Overpass, with the map area,
 so they can return matching places. Do not type passwords or
 other secrets into the search box.</li>
@@ -111,8 +119,10 @@ reader's language is different. The message text is sent to that
 translation service, so do not put passwords or other secrets in
 chat.</li>
 </ul>
-<p>A manager's own location marker on the panel map is shown in the
-manager's browser only; it is not stored in the company database.</p>
+<p>If a manager or warehouse user allows the browser to use
+their location, their own location marker on the panel map is
+shown in that browser only; it is not stored in the company
+database.</p>
 
 <h2>Storage in your browser (web pages)</h2>
 <p>The customer link and the company / warehouse panels save some
@@ -122,10 +132,12 @@ stays until you clear the browser's site data (or, for the items
 marked below, until panel sign-out). It includes:</p>
 <ul>
 <li>Your chosen language and map type / buildings preference.</li>
-<li>On the customer link: the feedback face, name and comment you
-submitted, so reopening the link in the same browser shows it as
-already sent, and cached translations of chat messages (the
-translated text only), so they are not translated again.</li>
+<li>On the customer link: the feedback you submitted (the face,
+the name and comment you typed, the phone number the delivery
+link was sent to, and the time), so reopening the link in the
+same browser shows it as already sent, and cached translations
+of chat messages (the translated text only), so they are not
+translated again.</li>
 <li>Recent places you picked from search (name and coordinates,
 up to 8) and a cached copy of shared customer places, so search
 works faster.</li>
