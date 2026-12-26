@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JD Smart Delivery — Smart Delivery Services</title>
+<meta property="og:title" content="JD Smart Delivery — Smart Delivery Services" />
+<meta property="og:description" content="Your delivery is coming — see live where the driver is." />
+<meta property="og:type" content="website" />
+<meta name="description" content="JD Smart Delivery — Smart Delivery Services. Your delivery is coming — see live where the driver is." />
+<link rel="stylesheet" href="maplibre-gl.css" />
+<style>
+  /* v2.0: same Google-Maps-like map on all three surfaces
+     (driver app, customer viewer, GM panel) — MapLibre GL bundled
+     locally, free OpenStreetMap tiles, big round controls on the
+     right like the driver app: + / − / compass / blue live button. */
+  .hk-marker{position:absolute;left:0;top:0;will-change:transform;transition:none;background:none;border:none;cursor:pointer;}
+  .maplibregl-marker{transition:none !important;}
+  .maplibregl-popup-content{border-radius:14px;padding:14px;font-family:inherit;font-size:1rem;}
+  .maplibregl-popup-close-button{font-size:1.3rem;padding:2px 8px;}
+  /* v3.0: 3D Hiace van marker (no badge circle, like Google Maps vehicle) */
+  .hk-truck-badge{width:88px;height:88px;background:none;border:none;display:flex;align-items:center;justify-content:center;}
+  .hk-truck-badge.purple{}
+  .hk-truck-badge.off{filter:grayscale(1);opacity:.55;}
+  .hk-truck-rot{display:flex;align-items:center;justify-content:center;transition:transform .45s ease;}
+  .hk-van-wrap{position:relative;width:84px;height:84px;line-height:1;}
+      .hk-van-top{position:absolute;left:18px;top:-2px; /* v10.38 van a bit bigger */display:block;transform-origin:50% 50%;transition:transform .45s ease;filter:drop-shadow(0 3px 3px rgba(15,23,42,.35));}
+  .hk-van-photo{position:absolute;left:58px;top:2px;z-index:3;width:21px;height:21px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45);background:#dfeae8;}
+  .hk-van-plate{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:max-content;max-width:118px;overflow:visible;white-space:normal;word-break:break-word;text-align:center;background:#fff;color:#111;border:1.5px solid #333;border-radius:3px;padding:1px 5px;font-size:8px;font-weight:900;letter-spacing:.3px;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.45);z-index:3;}
+  .hk-person-badge{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #0b5fa5;box-shadow:0 0 8px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1;}
+  .hk-person-badge.off{filter:grayscale(1);opacity:.55;}
+  .hk-map-ctls{position:absolute;top:12px;inset-inline-end:12px;z-index:5;display:flex;flex-direction:column;gap:12px;align-items:center;}
+  .hk-ctl{width:44px;height:44px;border-radius:50%;border:none;background:#fff;color:#173a35;font-size:22px;font-weight:700;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;}
+  .hk-ctl:active{background:#e3effa;}
+  .hk-ctl .hk-compass-needle{display:block;font-size:20px;transition:transform .2s ease;}
+  .hk-ctl-live{width:48px;height:48px;background:#1a73e8;color:#fff;font-size:22px;}
+  .hk-ctl-live.hk-off{background:#fff;color:#1a73e8;}
+  .hk-ctl-live:active{background:#1557b0;color:#fff;}
+
+  .hk-layers-btn{position:absolute;left:12px;bottom:64px;z-index:6;width:44px;height:44px;border:none;border-radius:50%;background:#fff;color:#173a35;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer}
+  .hk-layers-panel{position:absolute;left:12px;bottom:120px;z-index:7;display:none;background:#fff;border-radius:14px;padding:10px;box-shadow:0 2px 14px rgba(0,0,0,.4);font:700 14px system-ui,sans-serif;color:#173a35;min-width:190px}
+  .hk-layers-panel.hk-show{display:block}
+  .hk-layers-panel button{display:block;width:100%;text-align:left;border:none;background:none;padding:10px 8px;border-radius:9px;font:inherit;cursor:pointer;color:#173a35}
+  .hk-layers-panel button.hk-on{background:#e3f0ff;color:#0b5fa5}
+</style>
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef7f5;color:#2b2b2b;}
+  .wrap{max-width:640px;margin:0 auto;padding:18px 16px 28px;}
+  h1{font-size:1.7rem;line-height:1.25;margin:6px 0 8px;}
+  #vStatus{font-size:1.35rem;font-weight:700;margin:6px 0;}
+  #vSub{font-size:1.15rem;font-weight:600;margin:6px 0;color:#0b5fa5;}
+  #vEta{font-size:1.05rem;margin:6px 0;color:#555;}
+  #vDist{font-size:1.15rem;font-weight:600;margin:6px 0;color:#2b2b2b;}
+  #vLeft{font-size:1.15rem;font-weight:600;margin:6px 0;color:#2b2b2b;}
+  #vRoad{font-size:1.05rem;margin:6px 0;color:#555;min-height:1.2em;}
+  #vCurRoad{font-size:1.1rem;font-weight:600;margin:6px 0;color:#2b2b2b;}
+  #vVia{font-size:1.05rem;margin:6px 0;color:#555;}
+  #vMap{position:relative;height:56vh;min-height:300px;border-radius:14px;margin-top:12px;background:#e8e4e6;overflow:hidden;}
+  .big-done{font-size:2rem;text-align:center;padding:38px 10px;line-height:1.4;}
+  .driver-dot{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.55);}
+  .driver-car{width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #2563eb;box-shadow:0 0 8px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;}
+  .stop-pin{font-size:30px;line-height:30px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.4);}
+  /* v1.2: driver contact row + chat */
+  #vContact{margin-top:16px;background:#fff;border:1px solid #cfe3de;border-radius:14px;padding:14px;}
+  #vDriver{font-size:1.12rem;font-weight:700;margin:0 0 4px;}
+  #vPhone{font-size:1.05rem;margin:0 0 10px;color:#444;}
+  .contact-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .cbtn{flex:1;min-width:130px;text-align:center;padding:13px 10px;border-radius:12px;font-weight:800;font-size:1.05rem;text-decoration:none;color:#fff;}
+  .cbtn.call{background:#0b5fa5;}
+  .cbtn.wa{background:#25d366;}
+  #vChat{margin-top:16px;background:#fff;border:1px solid #cfe3de;border-radius:14px;padding:14px;}
+  #vChatTitle{font-size:1.2rem;margin:0 0 10px;}
+  #vChatList{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;padding:2px;}
+  .chat-msg{max-width:82%;padding:8px 11px;border-radius:14px;font-size:.98rem;line-height:1.4;overflow-wrap:anywhere;}
+  .chat-msg .cm-who{display:block;font-size:.76rem;font-weight:700;opacity:.75;margin-bottom:2px;}
+  .chat-msg .cm-time{display:block;font-size:.72rem;opacity:.6;margin-top:3px;}
+  .chat-msg .cm-orig{display:block;font-size:.82em;opacity:.72;margin-top:3px;}
+  .cm-cust{align-self:flex-end;background:#0b5fa5;color:#fff;border-end-end-radius:4px;}
+  .cm-drv{align-self:flex-start;background:#eef3f1;border:1px solid #d5e2de;border-start-start-radius:4px;}
+  .cm-gm{align-self:flex-start;background:#e8f3e2;border:1px solid #b7d9a8;border-start-start-radius:4px;}
+  .chat-sendrow{display:flex;gap:8px;margin-top:10px;}
+  #vChatInput{flex:1;box-sizing:border-box;padding:12px;border:1.5px solid #b9cfd6;border-radius:10px;font-size:1rem;font-family:inherit;}
+  /* v2.4: customer emoji-face feedback, front of delivered screen,
+     one tap submits (v2.3 was stars + submit button) */
+  #vFeedback{margin:14px 0 4px;background:#fff;border:2px solid #0b5fa5;border-radius:16px;padding:18px 14px;text-align:center;box-shadow:0 4px 18px rgba(11,95,165,.18);}
+  #vFbTitle{font-size:1.35rem;margin:0 0 10px;}
+  #vFbFaces{display:flex;justify-content:center;gap:4px;margin:6px 0 2px;}
+  .fb-face{font-size:52px;line-height:1.15;background:none;border:none;cursor:pointer;padding:6px 5px;font-family:inherit;filter:grayscale(.55);opacity:.62;transition:transform .12s,opacity .12s,filter .12s;-webkit-tap-highlight-color:transparent;}
+  .fb-face:active{transform:scale(1.18);}
+  .fb-face.on{filter:none;opacity:1;transform:scale(1.22);}
+  #vFbFields{text-align:left;margin-top:6px;}
+  .fb-field-label{display:block;font-weight:800;color:#173a35;margin:12px 0 5px;}
+  #vFbName{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #b9cfd6;border-radius:10px;font-size:1rem;font-family:inherit;}
+  #vFbComment{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #b9cfd6;border-radius:10px;font-size:1rem;font-family:inherit;min-height:64px;resize:vertical;margin-top:12px;}
+  #vFbCommentSend{margin-top:10px;width:100%;padding:14px;border:none;border-radius:12px;font-weight:800;font-family:inherit;font-size:1.1rem;cursor:pointer;background:#0b5fa5;color:#fff;}
+  #vFbCommentSend:disabled{opacity:.55;cursor:default;}
+  #vFbMsg,#vFbCommentMsg{margin:10px 0 0;font-weight:700;color:#b03a2e;min-height:1.2em;}
+  #vFbDoneFaces{font-size:44px;line-height:1.25;}
+  #vFbDoneFaces span{filter:grayscale(.7);opacity:.45;padding:0 3px;}
+  #vFbDoneFaces span.on{filter:none;opacity:1;font-size:56px;}
+  #vFbDoneName,#vFbDoneComment{margin:8px 0 0;color:#444;overflow-wrap:anywhere;font-weight:700;}
+  .v-lang-btn{padding:7px 13px;border:1.5px solid #b9cfd6;border-radius:999px;background:#fff;color:#173a35;font-weight:700;font-family:inherit;font-size:.92rem;cursor:pointer;}
+  .v-lang-btn.sel{border-color:#0b5fa5;background:#e3effa;color:#0b5fa5;}
+  #vChatSend{padding:12px 20px;border:none;border-radius:10px;font-weight:800;font-family:inherit;font-size:1rem;cursor:pointer;background:#0b5fa5;color:#fff;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <img src="logo.png" alt="JD Smart Delivery" style="width:38px;height:38px;border-radius:10px;" />
+    <div style="font-weight:800;color:#0b5fa5;font-size:1.1rem;line-height:1.3;">JD Smart Delivery<br><span style="font-weight:700;font-size:.92em;">Smart Delivery Services</span></div>
+  </div>
+  <div id="vLangBar" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px;">
+    <button type="button" class="v-lang-btn" data-vlang="en">English</button>
+    <button type="button" class="v-lang-btn" data-vlang="ar">العربية</button>
+    <button type="button" class="v-lang-btn" data-vlang="zh">中文</button>
+    <button type="button" class="v-lang-btn" data-vlang="bn">বাংলা</button>
+    <button type="button" class="v-lang-btn" data-vlang="hi">हिन्दी</button>
+    <button type="button" class="v-lang-btn" data-vlang="ml">മലയാളം</button>
+  </div>
+  <h1 id="vTitle"></h1>
+  <p id="vStatus"></p>
+  <div id="vFeedback" style="display:none;">
+    <h2 id="vFbTitle"></h2>
+    <div id="vFbForm">
+      <div id="vFbFaces">
+        <button type="button" class="fb-face" data-face="1" aria-label="1">😡</button>
+        <button type="button" class="fb-face" data-face="2" aria-label="2">🙁</button>
+        <button type="button" class="fb-face" data-face="3" aria-label="3">🙂</button>
+        <button type="button" class="fb-face" data-face="4" aria-label="4">😄</button>
+        <button type="button" class="fb-face" data-face="5" aria-label="5">😍</button>
+      </div>
+      <p id="vFbMsg"></p>
+    </div>
+    <div id="vFbDone" style="display:none;">
+      <div id="vFbDoneFaces"></div>
+      <p id="vFbDoneName"></p>
+      <p id="vFbDoneComment"></p>
+    </div>
+    <div id="vFbFields" style="display:none;">
+      <label class="fb-field-label" id="vFbNameLabel" for="vFbName">1. Customer name =</label>
+      <input id="vFbName" type="text" maxlength="80" autocomplete="name">
+      <label class="fb-field-label" id="vFbCommentsLabel" for="vFbComment">2. Your comments =</label>
+      <textarea id="vFbComment" maxlength="300"></textarea>
+      <button id="vFbCommentSend" type="button" style="display:none;"></button>
+      <p id="vFbCommentMsg"></p>
+    </div>
+  </div>
+  <p id="vSub"></p>
+  <p id="vEta"></p>
+  <p id="vDist"></p>
+  <p id="vSpeed" style="font-weight:800;font-size:1.15rem;"></p>
+  <p id="vLeft"></p>
+  <p id="vRoad"></p>
+  <p id="vCurRoad"></p>
+  <p id="vVia"></p>
+  <div id="vMap" style="display:none;"></div>
+  <div id="vContact" style="display:none;">
+    <p id="vDriver"></p>
+    <p id="vPhone"></p>
+    <div class="contact-row">
+      <a id="vCall" class="cbtn call" href="#">📞 <span id="vCallTx">Call</span></a>
+      <a id="vWa" class="cbtn wa" href="#" target="_blank" rel="noopener">💬 <span id="vWaTx">WhatsApp</span></a>
+    </div>
+  </div>
+  <div id="vChat" style="display:none;">
+    <h2 id="vChatTitle"></h2>
+    <div id="vChatList"></div>
+    <div class="chat-sendrow">
+      <input id="vChatInput" type="text" maxlength="500" />
+      <button id="vChatSend" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<script src="maplibre-gl.js"></script>
+<script src="jd-traffic.js?v=146"></script>
+<script>
+  /* v2.0 MAP ENGINE (viewer + panel): MapLibre GL bundled locally
+     (no CDN), the same engine + look as the driver app since v1.8.
+     The pages' map code was written against a small slice of the
+     Leaflet API; this compatibility layer provides that slice on
+     MapLibre so every existing flow (glide, route line, popups,
+     chat, fleet list) keeps working — while the map gains finger
+     rotate + tilt, smooth zoom and a truck that faces its travel
+     direction. Zoom note: MapLibre zoom = Leaflet zoom - 1. */
+  (function(){
+    if(typeof maplibregl === 'undefined') return;
+    var lineSeq = 0;
+    function toLngLat(latlng){
+      if(Array.isArray(latlng)) return [latlng[1], latlng[0]];
+      return [latlng.lng, latlng.lat];
+    }
+    function MapWrap(id){
+      var self = this;
+      this.handlers = { click: [], popupopen: [] };
+      this.currentPopup = null;
+      this.hkOnGesture = null;
+      this.hkGestureActive = false; this.hkGestureUntil = 0; this.hkOnGestureEnd = null;
+          this.hkGestureTypes = {}; this.hkUserZoom = null; /* pinch/button zoom the user chose: follow must never restore the old zoom */  /* user drag/zoom/rotate/pitch */
+          this.hkFollowOff = false; this._hkManualNotified = false; this._hkProgUntil = 0; this._hkGestureBearing = null; /* v9.2 */ /* hand drag/pinch: follow OFF until Live/recenter tap */
+          this.hkManualGesture = function(evName){
+            /* v8.1: pinch/button zoom keeps follow - van stays centred
+               at the zoom the hand chose. Only drag/rotate/pitch pause. */
+            if(evName === 'zoomstart'){
+              this._hkPinching = true; /* v10.26 zoom: follow stays */
+              this.hkGestureActive = true; this.hkGestureUntil = Date.now() + 1200; /* v9.2 pinch: follow ease must not fight hand */
+              if(this._hkGestureWatchdog) clearTimeout(this._hkGestureWatchdog);
+              var selfZ = this;
+              this._hkGestureWatchdog = setTimeout(function(){ selfZ.hkGestureTypes={}; selfZ.hkGestureActive=false; selfZ.hkGestureUntil=0; }, 3000);
+              return;
+            }
+            if(this._hkPinching) return; /* v10.26 pinch parts never latch */
+            this.hkFollowOff = true;
+            this.hkGestureActive = true;
+            this.hkGestureUntil = Date.now() + 4000;
+            if(this._hkGestureWatchdog) clearTimeout(this._hkGestureWatchdog);
+            var self2 = this;
+            this._hkGestureWatchdog = setTimeout(function(){ self2.hkGestureTypes={}; self2.hkGestureActive=false; self2.hkGestureUntil=Date.now()+300; self2._hkManualNotified=false; }, 6000);
+            /* v6.4: do NOT gl.stop() here — it killed the pinch/drag gesture itself, so hand zoom/rotate never worked. followOff alone stops GPS fighting. */
+            if(!this._hkManualNotified){
+              this._hkManualNotified = true;
+              if(typeof this.hkOnGesture === 'function'){
+                try{ this.hkOnGesture(evName); }catch(err){}
+              }
+            }
+          };
+      this.hkOnRotate = null;   /* bearing changed (compass + truck facing) */
+      this.gl = new maplibregl.Map({
+        container: id,
+        style: { version: 8, sources: {}, layers: [
+          { id: 'hk-bg', type: 'background', paint: { 'background-color': '#e9e5db' } }
+        ] },
+        center: [55.35, 25.27], zoom: 9,
+        maxZoom: 19, minZoom: 3, maxPitch: 60,
+        attributionControl: { compact: true },
+        dragRotate: true, touchPitch: true,
+        fadeDuration: 0, collectResourceTiming: false, pixelRatio: 1, maxTileCacheSize: 1024 /* v10.4 data: 1x tiles, bigger RAM cache */ /* v3.5: reuse tiles, less re-download */
+      });
+      if(this.gl.touchZoomRotate && this.gl.touchZoomRotate.enableRotation)
+        try{ this.gl.dragPan.enable(); this.gl.scrollZoom.enable();
+          this.gl.doubleClickZoom.enable(); this.gl.touchZoomRotate.enable();
+          this.gl.touchZoomRotate.enableRotation(); this.gl.dragRotate.enable();
+          if(this.gl.keyboard) this.gl.keyboard.enable();
+          var cv=this.gl.getCanvas&&this.gl.getCanvas(); if(cv) cv.style.touchAction='none';
+          var ct=this.gl.getContainer&&this.gl.getContainer(); if(ct) ct.style.touchAction='none';
+        }catch(err){}
+      this.loaded = false;
+      this.pending = [];
+      this.gl.on('load', function(){
+        self.loaded = true;
+        var q = self.pending; self.pending = [];
+        q.forEach(function(fn){ try{ fn(); }catch(e){} });
+      });
+      this.gl.on('click', function(e){
+        /* Our own short-tap detector below emits first on touch;
+           swallow MapLibre's duplicate click for that same tap. */
+        if(self._hkTapSuppressUntil && Date.now() < self._hkTapSuppressUntil) return;
+        var ev = { latlng: { lat: e.lngLat.lat, lng: e.lngLat.lng } };
+        self.handlers.click.forEach(function(fn){ try{ fn(ev); }catch(err){} });
+      });
+      /* Hand tap-to-pin: a real finger tap often moves a few px,
+         enough for MapLibre to start a drag and swallow its click,
+         so no pin dropped. Detect a SHORT single-finger tap on the
+         map canvas itself (markers, search bar, controls and popups
+         sit above the canvas and never reach this) and emit the
+         same click. Drag (>14px), pinch (second finger) and
+         long-press (>550ms) never emit. */
+      (function(){
+        var canvas = null;
+        try{ canvas = self.gl.getCanvas && self.gl.getCanvas(); }catch(err){}
+        if(!canvas || !canvas.addEventListener) return;
+        var tap = null;
+        function xy(ev){
+          var r = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+          return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+        }
+        function start(id, p){
+          if(tap){ tap.multi = true; try{ self.hkManualGesture('zoomstart'); }catch(err){} return; }
+          tap = { id: id, x: p.x, y: p.y, at: Date.now(), moved: false, multi: false };
+        }
+        function move(id, p){
+          if(tap && tap.multi) self.hkGestureUntil = Date.now() + 1200; /* v9.2 pinch/rotate in progress */
+              if(tap && tap.id === id && !tap.moved &&
+                 (Math.abs(p.x - tap.x) > 14 || Math.abs(p.y - tap.y) > 14)){
+              tap.moved = true;
+              try{ self.hkManualGesture('dragstart'); }catch(err){}
+            }
+        }
+        function end(id, p){
+          if(!tap || tap.id !== id) return;
+          var t = tap; tap = null;
+          if(t.multi || t.moved || Date.now() - t.at > 550 ||
+             Math.abs(p.x - t.x) > 14 || Math.abs(p.y - t.y) > 14) return;
+          try{
+            var ll = self.gl.unproject([p.x, p.y]);
+            self._hkTapSuppressUntil = Date.now() + 700;
+            var ev = { latlng: { lat: ll.lat, lng: ll.lng } };
+            self.handlers.click.forEach(function(fn){ try{ fn(ev); }catch(err){} });
+          }catch(err){}
+        }
+        function cancel(id){ if(tap && (id == null || tap.id === id)) tap = null; }
+        if(typeof window !== 'undefined' && window.PointerEvent){
+          canvas.addEventListener('pointerdown', function(ev){
+            if(ev.button != null && ev.button > 0) return;
+            start(ev.pointerId, xy(ev));
+          });
+          canvas.addEventListener('pointermove', function(ev){ move(ev.pointerId, xy(ev)); });
+          canvas.addEventListener('pointerup', function(ev){ end(ev.pointerId, xy(ev)); });
+          canvas.addEventListener('pointercancel', function(ev){ cancel(ev.pointerId); });
+        } else {
+          canvas.addEventListener('touchstart', function(ev){
+            for(var i = 0; i < ev.changedTouches.length; i++)
+              start(ev.changedTouches[i].identifier, xy(ev.changedTouches[i]));
+          }, { passive: true });
+          canvas.addEventListener('touchmove', function(ev){
+            for(var i = 0; i < ev.changedTouches.length; i++)
+              move(ev.changedTouches[i].identifier, xy(ev.changedTouches[i]));
+          }, { passive: true });
+          canvas.addEventListener('touchend', function(ev){
+            for(var i = 0; i < ev.changedTouches.length; i++)
+              end(ev.changedTouches[i].identifier, xy(ev.changedTouches[i]));
+          }, { passive: true });
+          canvas.addEventListener('touchcancel', function(){ cancel(null); }, { passive: true });
+        }
+      })();
+      ['dragstart','zoomstart','rotatestart','pitchstart'].forEach(function(evName){
+        self.gl.on(evName, function(e){
+          if(e && (e.originalEvent || Date.now() > (self._hkProgUntil || 0))){ /* v9.2 touch rotate/pinch may lack originalEvent; prog camera marked */
+                if(!self.hkGestureActive) self._hkGestureBearing = self.hkBearing();
+                /* Pinch/drag wins instantly and follow stays OFF
+                   until the Live/recenter button is tapped. */
+                self.hkGestureTypes[evName.replace('start','')] = true;
+                self.hkManualGesture(evName);
+              }
+        });
+      });
+      self.gl.on('zoom', function(){
+        if(self.hkGestureActive){
+          try{ self.hkUserZoom = self.gl.getZoom(); }catch(err){}
+        }
+      });
+      ['dragend','zoomend','rotateend','pitchend'].forEach(function(evName){
+        self.gl.on(evName, function(e){
+          var kind = evName.replace('end','');
+          /* MapLibre may omit originalEvent on the final end event
+             after touchend; a tracked gesture type is enough. */
+          if(self.hkGestureTypes[kind] || (e && e.originalEvent)){
+            delete self.hkGestureTypes[kind];
+            try{ self.hkUserZoom = self.gl.getZoom(); }catch(err){}
+            self.hkGestureActive = Object.keys(self.hkGestureTypes).length > 0;
+                if(kind === 'zoom'){ var selfP = self; setTimeout(function(){ selfP._hkPinching = false; }, 800); }
+                if(!self.hkGestureActive) self._hkManualNotified = false;
+            self.hkGestureUntil = Date.now() + 300; /* v8.1: camera resumes promptly */
+            if(typeof self.hkOnGestureEnd === 'function'){
+              try{ self.hkOnGestureEnd(evName); }catch(err){}
+            }
+          }
+        });
+      });
+      this.gl.on('rotate', function(){
+        if(self.hkGestureActive && !self._hkPinching && !self.hkFollowOff && Date.now() > (self._hkProgUntil || 0) && self._hkGestureBearing != null && Math.abs(((self.hkBearing() - self._hkGestureBearing + 540) % 360) - 180) > 4){ self.hkFollowOff = true; if(!self._hkManualNotified){ self._hkManualNotified = true; if(typeof self.hkOnGesture === 'function'){ try{ self.hkOnGesture('rotatestart'); }catch(err){} } } } /* v9.2 hand rotate: follow must not snap back */
+        if(typeof self.hkOnRotate === 'function'){
+          try{ self.hkOnRotate(self.hkBearing()); }catch(err){}
+        }
+      });
+      try{ this.hkTileFallback(); this.hkAddLayersControl(); }catch(e){}
+    }
+    MapWrap.prototype.whenLoaded = function(fn){
+      if(this.loaded) fn(); else this.pending.push(fn);
+    };
+    MapWrap.prototype.on = function(ev, fn){
+      if(this.handlers[ev]) this.handlers[ev].push(fn);
+      return this;
+    };
+    MapWrap.prototype.setView = function(latlng, zoom){
+        this.hkUserZoom = null; this.hkFollowOff = false; this._hkManualNotified = false; /* explicit jump/fit/live replaces user view */
+      this._hkProgUntil = Date.now() + 500; try{ this.gl.jumpTo({ center: toLngLat(latlng), zoom: (zoom || 15) - 1,
+        bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); }catch(e){}
+      return this;
+    };
+    MapWrap.prototype.flyTo = function(latlng, zoom, opts){
+        this.hkUserZoom = null; this.hkFollowOff = false; this._hkManualNotified = false; /* explicit jump/fit/live replaces user view */
+      var dur = (opts && opts.duration) ? opts.duration * 1000 : 700; this._hkProgUntil = Date.now() + dur + 400; /* v9.2 */
+      try{
+        if(this.loaded) this.gl.flyTo({ center: toLngLat(latlng), zoom: (zoom || 16) - 1,
+          bearing: this.hkBearing(), pitch: this.hkPitch(),
+          padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: dur, essential: true });
+        else this.setView(latlng, zoom);
+      }catch(e){ this.setView(latlng, zoom); }
+      return this;
+    };
+    MapWrap.prototype.getZoom = function(){
+      try{ return this.gl.getZoom() + 1; }catch(e){ return 15; }
+    };
+    MapWrap.prototype.fitBounds = function(bounds, opts){
+        this.hkUserZoom = null; this.hkFollowOff = false; this._hkManualNotified = false; /* explicit jump/fit/live replaces user view */
+      if(!bounds) return this;
+      var west, east, south, north;
+      if(Array.isArray(bounds)){
+        west = 180; east = -180; south = 90; north = -90;
+        bounds.forEach(function(p){
+          var lat = Array.isArray(p) ? p[0] : p.lat, lng = Array.isArray(p) ? p[1] : p.lng;
+          if(lng < west) west = lng; if(lng > east) east = lng;
+          if(lat < south) south = lat; if(lat > north) north = lat;
+        });
+      } else { west = bounds.west; east = bounds.east; south = bounds.south; north = bounds.north; }
+      var pad = (opts && opts.padding) ? (Array.isArray(opts.padding) ? opts.padding[0] : opts.padding) : 40;
+      try{
+        this._hkProgUntil = Date.now() + 1100; this.gl.fitBounds([[west, south], [east, north]],
+          { padding: pad, duration: 600, bearing: 0, pitch: 0, essential: true });
+      }catch(e){}
+      return this;
+    };
+    MapWrap.prototype.invalidateSize = function(){
+      if(this.hkGestureActive) return this;
+      try{ this.gl.resize(); }catch(e){}
+      return this;
+    };
+    MapWrap.prototype.closePopup = function(){
+      if(this.currentPopup){ try{ this.currentPopup.remove(); }catch(e){} this.currentPopup = null; }
+      return this;
+    };
+    MapWrap.prototype.removeLayer = function(layer){
+      if(!layer) return this;
+      try{ layer._removeFrom(this); }catch(e){}
+      return this;
+    };
+    MapWrap.prototype.hkEaseCamera = function(cam){
+          if(document.querySelector('.hk-traffic-overlay.hk-show,#trafficFrame.hk-show')) return; /* v10.4 data: covered base map loads no tiles; next fix/poll after close resumes */
+      if(cam.force){ this.hkFollowOff = false; this._hkManualNotified = false; this.hkGestureUntil = 0; } /* Live/recenter tap resumes follow */
+          else if(this.hkFollowOff || this.hkGestureActive || Date.now() < this.hkGestureUntil) return; /* hand moved map: GPS must not recenter */
+      this._hkProgUntil = Date.now() + (cam.smoothFrame ? 120 : (cam.duration || 900) + 400); /* v10.5 hand rotate still detected */
+      try{
+        if(cam.smoothFrame && this.gl.jumpTo){ this.gl.jumpTo({ center:[cam.lng,cam.lat], zoom:(!cam.forceZoom && this.hkUserZoom != null) ? this.hkUserZoom : ((typeof cam.zoom==='number')?cam.zoom:this.gl.getZoom()), bearing:(typeof cam.bearing==='number')?cam.bearing:this.hkBearing(), pitch:(typeof cam.pitch==='number')?cam.pitch:this.hkPitch(), padding:{top:cam.paddingTop||0,bottom:0,left:0,right:0} }); return; } /* v10.5 caller already smoothed: no ease restart shake */
+        this.gl.easeTo({
+          center: [cam.lng, cam.lat],
+          zoom: (!cam.forceZoom && this.hkUserZoom != null) ? this.hkUserZoom : ((typeof cam.zoom === 'number') ? cam.zoom : this.gl.getZoom()), /* follow centres the marker only; user's pinch/button zoom stays */
+          bearing: (typeof cam.bearing === 'number') ? cam.bearing : this.hkBearing(),
+          pitch: (typeof cam.pitch === 'number') ? cam.pitch : this.hkPitch(),
+          padding: { top: cam.paddingTop || 0, bottom: 0, left: 0, right: 0 },
+          duration: cam.duration || 900, essential: true,
+          easing: cam.linear ? function(t){ return t; } : undefined
+        });
+      }catch(e){}
+    };
+    MapWrap.prototype.hkZoomBy = function(delta){ this._hkProgUntil = Date.now() + 800; this.hkGestureUntil = Date.now() + 900; /* v9.2 +/- not fought by follow */
+      try{ var z = (this.hkUserZoom != null ? this.hkUserZoom : this.gl.getZoom()) + delta; try{ z = Math.max(this.gl.getMinZoom(), Math.min(this.gl.getMaxZoom(), z)); }catch(e2){} this.hkUserZoom = z; this.gl.easeTo({ zoom: z, duration: 300, essential: true }); }catch(e){}
+    };
+        MapWrap.prototype.hkClearUserZoom = function(){ this.hkUserZoom = null; };
+    MapWrap.prototype.hkBearing = function(){
+      try{ return (typeof this.gl.getBearing === 'function') ? this.gl.getBearing() : 0; }catch(e){ return 0; }
+    };
+    MapWrap.prototype.hkPitch = function(){
+      try{ return (typeof this.gl.getPitch === 'function') ? this.gl.getPitch() : 0; }catch(e){ return 0; }
+    };
+    MapWrap.prototype.hkNorthUp = function(){
+      var c = null;
+      try{ c = this.gl.getCenter(); }catch(e){}
+      if(!c) return;
+      var _fo = this.hkFollowOff; this.hkGestureUntil = 0; this.hkEaseCamera({ lat: c.lat, lng: c.lng, bearing: 0, pitch: 0, duration: 500, force: true }); this.hkFollowOff = _fo; /* compass only: follow stays as user left it */
+    };
+
+    /* v6.6 map types (base MapLibre map): Default / Satellite /
+       Terrain tile swap, Traffic (opens Google jam overlay),
+       Street View (Google pano at centre), Raised buildings
+       (OpenFreeMap 3D extrusion + pitch). Choice remembered. */
+    MapWrap.prototype.hkSetMapType = function(type){
+      var self=this; this.hkMapType=type;
+      try{ localStorage.setItem('hkBaseMapType',type); }catch(e){}
+      var TILES={
+        default:{tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],attr:'Esri World Street Map',max:18},
+        satellite:{tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],attr:'Esri World Imagery',max:18},
+        terrain:{tiles:['https://tile.opentopomap.org/{z}/{x}/{y}.png'],attr:'© OpenTopoMap (CC-BY-SA)',max:17}
+      };
+      if(type==='streetview'){
+        try{ var c=self.gl.getCenter();
+          window.open('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+c.lat+','+c.lng,'_blank');
+        }catch(e){}
+        return;
+      }
+      if(type==='traffic'){
+        var b=document.querySelector('.hk-traffic-btn')||document.getElementById('trafficBtn');
+        if(b) b.click();
+        return;
+      }
+      this.whenLoaded(function(){
+        try{
+          if(type==='buildings'){
+            self.hkBuildings=!self.hkBuildings;
+            try{ localStorage.setItem('hkBaseBuildings',self.hkBuildings?'1':'0'); }catch(e){}
+            if(self.hkBuildings){
+              if(!self.gl.getSource('hk-bldg-src'))
+                self.gl.addSource('hk-bldg-src',{type:'vector',url:'https://tiles.openfreemap.org/planet'});
+              if(!self.gl.getLayer('hk-buildings')){
+                var before=null, layers=(self.gl.getStyle().layers||[]);
+                for(var i=0;i<layers.length;i++){ if(layers[i].type==='line'){before=layers[i].id;break;} }
+                self.gl.addLayer({id:'hk-buildings',type:'fill-extrusion',source:'hk-bldg-src',
+                  'source-layer':'building',minzoom:14,
+                  paint:{'fill-extrusion-color':'#d8cfc0','fill-extrusion-opacity':0.85,
+                    'fill-extrusion-height':['coalesce',['get','render_height'],10],
+                    'fill-extrusion-base':['coalesce',['get','render_min_height'],0]}},before||undefined);
+              }
+              self.gl.easeTo({pitch:55,duration:600,essential:true});
+            }else{
+              if(self.gl.getLayer('hk-buildings')) self.gl.removeLayer('hk-buildings');
+              self.gl.easeTo({pitch:0,duration:600,essential:true});
+            }
+            return;
+          }
+          var cfg=TILES[type]||TILES.default;
+          var before2=null, ls=(self.gl.getStyle().layers||[]);
+          for(var j=0;j<ls.length;j++){ if(ls[j].id!=='hk-bg'&&ls[j].id!=='hk-osm-layer'){before2=ls[j].id;break;} }
+          if(self.gl.getLayer('hk-osm-layer')) self.gl.removeLayer('hk-osm-layer');
+          if(self.gl.getSource('hk-osm')) self.gl.removeSource('hk-osm');
+          self.gl.addSource('hk-osm',{type:'raster',tiles:cfg.tiles,tileSize:512, /* v10.4 data: one zoom lower tiles */maxzoom:cfg.max,attribution:cfg.attr});
+          self.gl.addLayer({id:'hk-osm-layer',type:'raster',source:'hk-osm'},before2||undefined);
+        }catch(e){}
+      });
+    };
+
+    /* v8.6 blank-map guard: if default tiles fail (provider blocks
+       the app / no route), swap the whole source to the next
+       provider instead of leaving a beige blank map forever. */
+    MapWrap.prototype.hkTileFallback = function(){
+      var self=this;
+      if(self._hkTileWatch) return; self._hkTileWatch=true;
+      self._hkTileProviders=[
+        ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}','Esri World Street Map'],
+        ['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap contributors'],
+        ['https://tile.openstreetmap.de/{z}/{x}/{y}.png','© OpenStreetMap contributors']];
+      self._hkTileIdx=0; self._hkTileErrs=0; self._hkTileOk=false;
+      function swap(){
+        if(self.hkMapType && self.hkMapType!=='default') return;
+        if(self._hkTileIdx>=self._hkTileProviders.length-1) return;
+        self._hkTileIdx++; self._hkTileErrs=0; self._hkTileOk=false;
+        var cfg=self._hkTileProviders[self._hkTileIdx];
+        self.whenLoaded(function(){ try{
+          var before=null, ls=(self.gl.getStyle().layers||[]);
+          for(var j=0;j<ls.length;j++){ if(ls[j].id!=='hk-bg'&&ls[j].id!=='hk-osm-layer'){before=ls[j].id;break;} }
+          if(self.gl.getLayer('hk-osm-layer')) self.gl.removeLayer('hk-osm-layer');
+          if(self.gl.getSource('hk-osm')) self.gl.removeSource('hk-osm');
+          self.gl.addSource('hk-osm',{type:'raster',tiles:[cfg[0]],tileSize:512, /* v10.4 data: one zoom lower tiles */maxzoom:19,attribution:cfg[1]});
+          self.gl.addLayer({id:'hk-osm-layer',type:'raster',source:'hk-osm'},before||undefined);
+          try{ self.gl.resize(); self.gl.triggerRepaint(); }catch(e){}
+        }catch(e){} });
+      }
+      try{
+        self.gl.on('error',function(e){
+          if(e&&e.sourceId==='hk-osm'&&!self._hkTileOk){
+            self._hkTileErrs++; if(self._hkTileErrs>=5) swap();
+          }});
+        self.gl.on('sourcedata',function(e){
+          if(e&&e.sourceId==='hk-osm'&&e.isSourceLoaded&&e.tile){ self._hkTileOk=true; self._hkTileErrs=0; }});
+      }catch(e){}
+      /* no tile at all within 8s of load = swap provider */
+      self.whenLoaded(function(){ setTimeout(function(){
+        try{ if(!self._hkTileOk && !(self.gl.isSourceLoaded&&self.gl.isSourceLoaded('hk-osm'))) swap(); }catch(e){}
+      },8000); });
+    };
+    MapWrap.prototype.hkAddLayersControl = function(){
+      var self=this, host=null;
+      try{ host=this.gl.getContainer(); }catch(e){}
+      if(!host||host.querySelector('.hk-layers-btn')) return;
+      var btn=document.createElement('button');
+      btn.type='button'; btn.className='hk-layers-btn'; btn.textContent='🗺️';
+      btn.title='Map type'; btn.setAttribute('aria-label','Map type');
+      var panel=document.createElement('div');
+      panel.className='hk-layers-panel';
+      panel.innerHTML='<div style="padding:2px 8px 6px">Map type</div>'+
+        '<button type="button" data-t="default">🗺️ Default</button>'+
+        '<button type="button" data-t="satellite">🛰️ Satellite</button>'+
+        '<button type="button" data-t="terrain">⛰️ Terrain</button>'+
+        '<button type="button" data-t="traffic">🚦 Traffic</button>'+
+        '<button type="button" data-t="streetview">🧍 Street View</button>'+
+        '<button type="button" data-t="buildings">🏢 Raised buildings</button>';
+      function mark(){
+        var cur=self.hkMapType||'default';
+        panel.querySelectorAll('button').forEach(function(b){
+          b.classList.toggle('hk-on', b.getAttribute('data-t')===cur ||
+            (b.getAttribute('data-t')==='buildings'&&!!self.hkBuildings));
+        });
+      }
+      btn.addEventListener('click',function(e){ e.stopPropagation(); panel.classList.toggle('hk-show'); mark(); });
+      panel.querySelectorAll('button').forEach(function(b){
+        b.addEventListener('click',function(e){ e.stopPropagation();
+          self.hkSetMapType(b.getAttribute('data-t')); mark();
+          if(b.getAttribute('data-t')!=='buildings') panel.classList.remove('hk-show');
+        });
+      });
+      ['pointerdown','touchstart'].forEach(function(ev){
+        btn.addEventListener(ev,function(e){e.stopPropagation();},true);
+        panel.addEventListener(ev,function(e){e.stopPropagation();},true);
+      });
+      host.appendChild(btn); host.appendChild(panel);
+      /* restore remembered type */
+      try{
+        var saved=localStorage.getItem('hkBaseMapType');
+        if(saved&&saved!=='default'&&saved!=='traffic'&&saved!=='streetview'&&saved!=='buildings')
+          self.hkSetMapType(saved); else self.hkMapType=saved||'default';
+        if(localStorage.getItem('hkBaseBuildings')==='1'&&!self.hkBuildings)
+          self.hkSetMapType('buildings');
+      }catch(e){}
+    };
+
+
+    function TileLayer(url, opts){
+      this.url = url; this.opts = opts || {};
+      this.handlers = { tileload: [], tileerror: [] };
+    }
+    TileLayer.prototype.on = function(ev, fn){
+      if(this.handlers[ev]) this.handlers[ev].push(fn);
+      return this;
+    };
+    TileLayer.prototype.addTo = function(map){
+      var self = this;
+      map.whenLoaded(function(){
+        if(!map.gl.getSource('hk-osm')){
+          map.gl.addSource('hk-osm', {
+            type: 'raster', tiles: [self.url], tileSize: 512,
+            maxzoom: self.opts.maxZoom || 18,
+            attribution: '© OpenStreetMap contributors'
+          });
+          map.gl.addLayer({ id: 'hk-osm-layer', type: 'raster', source: 'hk-osm' }); try{ if(map.gl.getLayer('hk-buildings')) map.gl.moveLayer('hk-buildings'); }catch(e){}
+        }
+      });
+      return this;
+    };
+    TileLayer.prototype._removeFrom = function(){};
+
+    function Marker(latlng, opts){
+      this.latlng = Array.isArray(latlng) ? { lat: latlng[0], lng: latlng[1] } : latlng;
+      this.opts = opts || {};
+      this.map = null; this.group = null; this.popupHtml = null; this.popup = null;
+      this.rotation = null; /* v2.0: truck facing, degrees clockwise from north */
+      this.el = document.createElement('div');
+      this.el.className = 'hk-marker';
+      if(this.opts.interactive === false) this.el.style.pointerEvents = 'none';
+      if(typeof this.opts.zIndexOffset === 'number') this.el.style.zIndex = String(500 + this.opts.zIndexOffset);
+      this._renderIcon();
+      var self = this;
+      this.el.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        if(typeof self.opts.onClick === 'function'){ try{ self.opts.onClick(); }catch(e){} }
+        if(self.popupHtml) self.openPopup();
+      });
+      this.glMarker = null;
+    }
+    Marker.prototype._renderIcon = function(){
+      var icon = this.opts.icon;
+      /* v1.9 lesson: NEVER wipe MapLibre's own classes — the icon
+         swap deleting 'maplibregl-marker' pinned the truck to the
+         map's left edge, off the road and off the line. */
+      var keep = [];
+      if(this.el.classList){
+        for(var i = 0; i < this.el.classList.length; i++){
+          var c = this.el.classList[i];
+          if(c.indexOf('maplibregl-') === 0) keep.push(c);
+        }
+      }
+      if(icon && icon.html){
+        this.el.innerHTML = icon.html;
+        this.el.className = 'hk-marker' + (icon.className ? ' ' + icon.className : '') +
+          (keep.length ? ' ' + keep.join(' ') : '');
+      } else {
+        this.el.innerHTML = '<div class="hk-default-pin">📍</div>';
+        this.el.className = 'hk-marker' + (keep.length ? ' ' + keep.join(' ') : '');
+      }
+      this._applyRotation();
+    };
+    /* v2.0: rotate ONLY the inner truck glyph (the badge circle
+       stays put), shortest-arc via CSS transition on .hk-truck-rot.
+       Callers pass heading - mapBearing so the front points along
+       the road however the user has rotated the map. */
+    Marker.prototype._applyRotation = function(){
+      if(this.rotation == null || !this.el.querySelector) return;
+      var rot = this.el.querySelector('.hk-truck-rot');
+      /* v7.8 (Jahid video 2026-12-17): TOP-DOWN van, nose along
+         the road/route line exactly like Google. Road vertical +
+         side-view van horizontal across it was WRONG. Callers pass
+         heading-mapBearing+90, so nose angle = rotation-90:
+         north=up, east=right, heading-up follow=nose up the line.
+         Photo + plate do NOT rotate: always upright/readable. */
+      if(rot) rot.style.transform='rotate(0deg)';
+      var _top=this.el.querySelector('.hk-van-top');
+      if(_top) _top.style.transform='rotate('+(this.rotation-90).toFixed(1)+'deg)';
+    };
+    Marker.prototype.setRotation = function(deg){
+      if(typeof deg !== 'number' || !isFinite(deg)) return this;
+      var next = ((deg % 360) + 360) % 360;
+      if(this.rotation != null){
+        /* keep turning the short way round (350 -> 10 is +20, not -340) */
+        var diff = ((next - this.rotation + 540) % 360) - 180;
+        next = this.rotation + diff;
+      }
+      this.rotation = next;
+      this._applyRotation();
+      return this;
+    };
+    Marker.prototype._ensureGl = function(){
+      if(this.glMarker || !this.map) return;
+      var anchor = (this.opts.icon && this.opts.icon.html) ? 'center' : 'bottom';
+      var off = [0,0], ic = this.opts.icon;
+      if(ic && ic.iconSize && ic.iconAnchor) off = [ic.iconSize[0]/2-ic.iconAnchor[0], ic.iconSize[1]/2-ic.iconAnchor[1]];
+      this.glMarker = new maplibregl.Marker({ element: this.el, anchor: anchor, offset: off })
+        .setLngLat([this.latlng.lng, this.latlng.lat])
+        .addTo(this.map.gl);
+    };
+    Marker.prototype.addTo = function(target){
+      if(target && target.isLayerGroup){
+        this.group = target;
+        target.markers.push(this);
+        if(target.map){ this.map = target.map; this._ensureGl(); }
+      } else {
+        this.map = target;
+        this._ensureGl();
+      }
+      return this;
+    };
+    Marker.prototype.setLatLng = function(latlng){
+      this.latlng = Array.isArray(latlng) ? { lat: latlng[0], lng: latlng[1] } : latlng;
+      if(this.glMarker) this.glMarker.setLngLat([this.latlng.lng, this.latlng.lat]);
+      return this;
+    };
+    /* Smooth vehicle movement — spring dead reckoning.
+       Velocity is estimated from successive fixes and the marker
+       keeps rolling past the last fix with gently decaying
+       velocity (no hard freeze between GPS/publish gaps). A
+       critically-damped spring with velocity feed-forward moves
+       the marker every animation frame, so its own velocity is
+       continuous: a new fix never makes it jump, reverse sharply
+       or stop-start like Google Maps' arrow. Duplicate poll
+       targets do not restart anything. Big jumps (>2 km) snap. */
+    Marker.prototype.setLatLngSmooth = function(latlng, durMs, onStep){
+      var to = Array.isArray(latlng) ? { lat: latlng[0], lng: latlng[1] } : latlng;
+      var from = this.latlng;
+      if(!from || typeof requestAnimationFrame !== 'function'){ return this.setLatLng(to); }
+      var cosLat = Math.cos(from.lat*Math.PI/180);
+      function distM(a,b){ var dLat=(b.lat-a.lat)*111320, dLng=(b.lng-a.lng)*111320*cosLat; return Math.sqrt(dLat*dLat+dLng*dLng); }
+      if(distM(from,to) > 2000){
+        if(this._glideId!=null) cancelAnimationFrame(this._glideId);
+        this._glideId=null; this._drVel=null; this._drSpringVel=null; this._drFix=null; this._drFixAt=0;
+        return this.setLatLng(to);
+      }
+      var now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+      if(onStep) this._glideCb=onStep;
+      if(this._drFix && distM(this._drFix,to) < 0.5){
+        /* Repeated stopped fix: decay velocity hard and reset the
+           extrapolation clock, otherwise the van keeps driving
+           past the stop point toward fix+vel*9s. */
+        var ddt = (this._drFixAt != null) ? Math.max(0, now - this._drFixAt) : 0;
+        if(this._drVel){ var dcy = Math.exp(-ddt/450);
+          this._drVel = { lat:this._drVel.lat*dcy, lng:this._drVel.lng*dcy }; }
+        this._drFix = { lat:to.lat, lng:to.lng }; this._drFixAt = now; this._glideTo = to;
+      } else
+      if(this._drFix && this._drFixAt != null){
+        var dtFix = now - this._drFixAt;
+        var dFix = distM(this._drFix,to);
+        if(dtFix >= 250 && dtFix <= 30000){
+          var spd = dFix/(dtFix/1000); /* m/s */
+          if(spd <= 45){ /* ignore GPS teleports */
+            var iv = { lat:(to.lat-this._drFix.lat)/dtFix, lng:(to.lng-this._drFix.lng)/dtFix };
+            if(spd < 1.5 || dFix < 3){ /* v10.25 jitter deadband */
+              var decay = Math.exp(-dtFix/500);
+              this._drVel = this._drVel
+                ? { lat:this._drVel.lat*decay, lng:this._drVel.lng*decay } : iv;
+            } else {
+              var w = Math.max(0.2, Math.min(0.45, dtFix/(dtFix+1800))); /* v10.25 gentler velocity */
+              this._drVel = this._drVel
+                ? { lat:this._drVel.lat*(1-w)+iv.lat*w, lng:this._drVel.lng*(1-w)+iv.lng*w }
+                : iv;
+            }
+          }
+        }
+      }
+      this._drFix = { lat:to.lat, lng:to.lng }; this._drFixAt = now;
+      this._glideTo = to;
+      if(!this._drSpringVel) this._drSpringVel = this._drVel
+        ? { lat:this._drVel.lat, lng:this._drVel.lng } : { lat:0, lng:0 };
+      var self=this;
+      if(this._glideId==null){
+        var lastT = now;
+        var step=function(t){
+          self._glideId=null;
+          var dt = Math.min(100, Math.max(1, t-lastT)); lastT=t;
+          var cur = self.latlng; if(!cur || !self._drFix) return;
+          var age = Math.max(0, t - self._drFixAt);
+          /* Extrapolated target: integral of velocity decaying
+             with tau 9 s. Derivative is full speed at the fix and
+             eases down only if fixes stop arriving — continuous,
+             bounded, never a sudden freeze or runaway. */
+          var decayF = Math.exp(-age/9000);
+          var ext = Math.min(3000, 9000*(1-decayF)); /* cap invented travel past last fix */
+          var want = self._drVel
+            ? { lat:self._drFix.lat+self._drVel.lat*ext, lng:self._drFix.lng+self._drVel.lng*ext }
+            : self._drFix;
+          var wantVel = self._drVel
+            ? { lat:self._drVel.lat*decayF, lng:self._drVel.lng*decayF }
+            : { lat:0, lng:0 };
+          /* Critically-damped spring (tau 420 ms) in substeps.
+             Feed-forward of target velocity keeps the van glued
+             to the predicted path without lag or overshoot. */
+          var gapM = distM(cur,want);
+          var tau = 520; /* v10.25 softer spring: no shake */
+          var pos = { lat:cur.lat, lng:cur.lng };
+          var vel = self._drSpringVel || { lat:0, lng:0 };
+          var steps = Math.max(1, Math.ceil(dt/16.7)), h = dt/steps;
+          for(var i=0;i<steps;i++){
+            var aLat = (want.lat-pos.lat)/(tau*tau) + 2*(wantVel.lat-vel.lat)/tau;
+            var aLng = (want.lng-pos.lng)/(tau*tau) + 2*(wantVel.lng-vel.lng)/tau;
+            vel = { lat:vel.lat+aLat*h, lng:vel.lng+aLng*h };
+            /* speed cap (higher only to catch up a long publish gap) */
+            var vMs = Math.sqrt(Math.pow(vel.lat*111320,2)+Math.pow(vel.lng*111320*cosLat,2))*1000;
+            var capMs = Math.max(50, Math.min(90, gapM*0.9));
+            if(vMs > capMs){ var s = capMs/vMs; vel.lat*=s; vel.lng*=s; }
+            pos = { lat:pos.lat+vel.lat*h, lng:pos.lng+vel.lng*h };
+          }
+          self._drSpringVel = vel;
+          self.setLatLng([pos.lat,pos.lng]);
+          if(self._glideCb) try{ self._glideCb(pos); }catch(e){}
+          var remaining = distM(pos,want);
+          var springMs = Math.sqrt(Math.pow(vel.lat*111320,2)+Math.pow(vel.lng*111320*cosLat,2))*1000;
+          if(remaining > 0.2 || springMs > 0.25 || (age < 30000 && self._drVel &&
+             Math.sqrt(Math.pow(wantVel.lat*111320,2)+Math.pow(wantVel.lng*111320*cosLat,2))*1000 > 0.8)){
+            self._glideId=requestAnimationFrame(step);
+          }
+        };
+        this._glideId=requestAnimationFrame(step);
+      }
+      return this;
+    };
+    Marker.prototype.getLatLng = function(){ return this.latlng; };
+    Marker.prototype.setIcon = function(icon){
+      this.opts.icon = icon;
+      this._renderIcon();
+      return this;
+    };
+    Marker.prototype.bindPopup = function(html){
+      this.popupHtml = html;
+      return this;
+    };
+    Marker.prototype.openPopup = function(){
+      if(!this.map || !this.popupHtml) return this;
+      var map = this.map;
+      map.closePopup();
+      var popup = new maplibregl.Popup({ closeButton: true, maxWidth: '320px', offset: 24 })
+        .setLngLat([this.latlng.lng, this.latlng.lat])
+        .setHTML(this.popupHtml)
+        .addTo(map.gl);
+      this.popup = popup;
+      map.currentPopup = popup;
+      popup.on('close', function(){
+        if(map.currentPopup === popup) map.currentPopup = null;
+      });
+      map.handlers.popupopen.forEach(function(fn){ try{ fn(); }catch(e){} });
+      return this;
+    };
+    Marker.prototype._removeFrom = function(){
+      if(this._glideId!=null && typeof cancelAnimationFrame==='function') cancelAnimationFrame(this._glideId);
+      this._glideId=null; this._drVel=null; this._drSpringVel=null; this._glideCb=null;
+      if(this.popup){ try{ this.popup.remove(); }catch(e){} this.popup = null; }
+      if(this.glMarker){ try{ this.glMarker.remove(); }catch(e){} this.glMarker = null; }
+      if(this.group){
+        var i = this.group.markers.indexOf(this);
+        if(i >= 0) this.group.markers.splice(i, 1);
+        this.group = null;
+      }
+      this.map = null;
+    };
+
+    function Line(latlngs, opts){
+      this.id = 'hk-line-' + (++lineSeq);
+      this.coords = (latlngs || []).map(function(p){
+        return Array.isArray(p) ? [p[1], p[0]] : [p.lng, p.lat];
+      });
+      this.opts = opts || {};
+      this.map = null;
+    }
+    Line.prototype.addTo = function(map){
+      this.map = map;
+      var self = this;
+      map.whenLoaded(function(){
+        if(self.map !== map) return;
+        if(map.gl.getSource(self.id)) return;
+        map.gl.addSource(self.id, { type: 'geojson', data: {
+          type: 'Feature', geometry: { type: 'LineString', coordinates: self.coords }
+        } });
+        var paint = {
+          'line-color': self.opts.color || '#1a73e8',
+          'line-width': self.opts.weight || 5,
+          'line-opacity': (typeof self.opts.opacity === 'number') ? self.opts.opacity : 0.9
+        };
+        if(self.opts.dashArray){
+          paint['line-dasharray'] = String(self.opts.dashArray).split(/\s+/).map(Number);
+        }
+        map.gl.addLayer({ id: self.id, type: 'line', source: self.id,
+          layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: paint });
+      });
+      return this;
+    };
+    /* Move an existing line without recreating it — the route line
+       is re-anchored to the truck so it always starts where he is. */
+    Line.prototype.setLatLngs = function(latlngs){
+      this.coords = (latlngs || []).map(function(p){
+        return Array.isArray(p) ? [p[1], p[0]] : [p.lng, p.lat];
+      });
+      var self = this, map = this.map;
+      if(!map) return this;
+      map.whenLoaded(function(){
+        if(self.map !== map) return;
+        try{
+          var src = map.gl.getSource(self.id);
+          if(src && typeof src.setData === 'function'){
+            src.setData({ type: 'Feature',
+              geometry: { type: 'LineString', coordinates: self.coords } });
+          }
+        }catch(e){}
+      });
+      return this;
+    };
+    Line.prototype._removeFrom = function(map){
+      var m = map || this.map;
+      this.map = null;
+      if(!m) return;
+      var id = this.id;
+      m.whenLoaded(function(){
+        try{ if(m.gl.getLayer(id)) m.gl.removeLayer(id); }catch(e){}
+        try{ if(m.gl.getSource(id)) m.gl.removeSource(id); }catch(e){}
+      });
+    };
+
+    function LayerGroup(){
+      this.isLayerGroup = true;
+      this.markers = [];
+      this.map = null;
+    }
+    LayerGroup.prototype.addTo = function(map){
+      this.map = map;
+      var self = this;
+      this.markers.forEach(function(mk){ mk.map = map; mk._ensureGl(); });
+      return this;
+    };
+    LayerGroup.prototype.removeLayer = function(marker){
+      if(marker) marker._removeFrom();
+      return this;
+    };
+    LayerGroup.prototype._removeFrom = function(){
+      this.markers.slice().forEach(function(mk){ mk._removeFrom(); });
+      this.map = null;
+    };
+
+    window.L = {
+      map: function(id){ return new MapWrap(id); },
+      tileLayer: function(url, opts){ return new TileLayer(url, opts); },
+      marker: function(latlng, opts){ return new Marker(latlng, opts); },
+      divIcon: function(opts){ return opts || {}; },
+      polyline: function(latlngs, opts){ return new Line(latlngs, opts); },
+      layerGroup: function(){ return new LayerGroup(); }
+    };
+
+    /* ---- v2.0 shared map UI helpers (same look everywhere) ---- */
+    function bearingDeg(from, to){
+      var dLng = (to.lng - from.lng) * Math.PI / 180;
+      var lat1 = from.lat * Math.PI / 180, lat2 = to.lat * Math.PI / 180;
+      var y = Math.sin(dLng) * Math.cos(lat2);
+      var x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+    function smoothHeading(prev, next, factor){
+      if(prev == null || !isFinite(prev)) return next;
+      var diff = ((next - prev + 540) % 360) - 180;
+      return (prev + diff * factor + 360) % 360;
+    }
+    /* v7.8 top-down HK van marker, nose UP at rotate(0).
+           Rotation callers add +90deg (legacy), _applyRotation
+           subtracts it: nose faces along the travel heading /
+           road line like Google. Same van app + viewer + panel. */
+        var TRUCK_SVG = '<svg class="hk-van-top" width="48" height="87" viewBox="0 0 42 76" aria-hidden="true"><ellipse cx="21" cy="40" rx="17" ry="34" fill="rgba(15,23,42,.28)"/><rect x="1" y="13" width="6" height="13" rx="2" fill="#1f2937"/><rect x="35" y="13" width="6" height="13" rx="2" fill="#1f2937"/><rect x="1" y="51" width="6" height="13" rx="2" fill="#1f2937"/><rect x="35" y="51" width="6" height="13" rx="2" fill="#1f2937"/><rect x="5" y="3" width="32" height="70" rx="9" fill="#ffffff" stroke="#173a35" stroke-width="2"/><path d="M9 18 Q21 8 33 18 L32 27 L10 27 Z" fill="#263746"/><rect x="8" y="29" width="4" height="18" rx="2" fill="#9fc3cf"/><rect x="30" y="29" width="4" height="18" rx="2" fill="#9fc3cf"/><rect x="10" y="62" width="22" height="6" rx="2" fill="#9fc3cf"/><circle cx="11" cy="7" r="2.4" fill="#ffe58a"/><circle cx="31" cy="7" r="2.4" fill="#ffe58a"/><rect x="8" y="50" width="26" height="4" fill="#0b5fa5"/><text x="21" y="45" font-size="12" font-weight="900" fill="#0b5fa5" text-anchor="middle">JD</text></svg>';
+    function escAttr(x){ return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+    function truckIconHtml(extraClass, photo, carNumber){
+      var overlays = '';
+      if(photo) overlays += '<img class="hk-van-photo" src="' + escAttr(photo) + '" alt="" />';
+      if(carNumber) overlays += '<span class="hk-van-plate">' + escAttr(carNumber) + '</span>';
+      return '<div class="hk-truck-badge' + (extraClass ? ' ' + extraClass : '') +
+        '"><div class="hk-truck-rot"><div class="hk-van-wrap">' + TRUCK_SVG + overlays + '</div></div></div>';
+    }
+    /* Big round controls, right side, driver-app style:
+       + / − / compass (needle turns with the map, tap = north-up) /
+       blue live button (tap = back to the truck / fit everyone).
+       handlers: {onLive: fn, liveTitle: string} */
+    function addControls(map, container, handlers){
+      handlers = handlers || {};
+      var wrap = document.createElement('div');
+      wrap.className = 'hk-map-ctls';
+      function btn(cls, html, title){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'hk-ctl' + (cls ? ' ' + cls : '');
+        b.innerHTML = html; b.title = title; b.setAttribute('aria-label', title);
+        wrap.appendChild(b);
+        return b;
+      }
+      var zin = btn('', '+', 'Zoom in');
+      var zout = btn('', '−', 'Zoom out');
+      var comp = btn('', '<span class="hk-compass-needle">🧭</span>', 'North up');
+      var live = btn('hk-ctl-live', '◎', handlers.liveTitle || 'Back to live location');
+      zin.addEventListener('click', function(){ map.hkZoomBy(1); });
+      zout.addEventListener('click', function(){ map.hkZoomBy(-1); });
+      comp.addEventListener('click', function(){ map.hkNorthUp(); });
+      live.addEventListener('click', function(){
+        if(typeof handlers.onLive === 'function') handlers.onLive();
+      });
+      container.appendChild(wrap);
+      var needle = comp.querySelector('.hk-compass-needle');
+      return {
+        el: wrap, liveBtn: live,
+        setBearing: function(b){
+          if(needle) needle.style.transform = 'rotate(' + (-(b || 0)) + 'deg)';
+        },
+        setLiveOn: function(on){ live.classList.toggle('hk-off', !on); }
+      };
+    }
+    window.HKMapUI = {
+      bearingDeg: bearingDeg, smoothHeading: smoothHeading,
+      truckSvg: TRUCK_SVG, truckIconHtml: truckIconHtml,
+      addControls: addControls
+    };
+  })();
+</script>
+<script>
+(function(){
+  'use strict';
+  var FB_BASE = 'https://hk-cosmetics-live-default-rtdb.firebaseio.com';
+
+  /* Viewer strings — the node carries the driver's app language;
+     bn/en/ar/hi/ml/zh ship here, anything else falls back to English. */
+  var STR = {
+    bn: {
+      offTitle: 'এই link-টি এখন বন্ধ আছে',
+      offText: 'Live location বন্ধ করা হয়েছে, অথবা link-টির মেয়াদ শেষ।',
+      doneTitle: '✅ Delivery ইতিমধ্যে পেয়ে গেছেন',
+      deliveredAt: '🕐 Delivery পৌঁছেছে {time}-এ',
+      endedTitle: 'ℹ️ এই delivery-র live tracking শেষ হয়েছে',
+      endedText: 'Driver live tracking বন্ধ করেছেন। দরকার হলে office-এ যোগাযোগ করুন।',
+      delTitle: '🚚 আপনার delivery আসছে',
+      meTitle: '{name} — live location',
+      moving: '🚗 আসছে',
+      stopped: '⏸ দাঁড়িয়ে আছে',
+      liveOff: '⏸ Live location এখন বন্ধ আছে',
+      stale: '⚠️ শেষ update {m} মিনিট আগে — connection ধীর হতে পারে',
+      ahead: 'আপনার আগে আরও {n} জনের delivery বাকি',
+      youNext: 'আপনারটাই পরের delivery 🎉',
+      eta: 'আনুমানিক আরও {m} মিনিট লাগতে পারে (আন্দাজ)',
+      etaHm: 'আনুমানিক আরও {h} ঘণ্টা {m} মিনিট লাগতে পারে (আন্দাজ)',
+      distLine: '📏 আর {d} বাকি',
+      stopLine: '📦 গন্তব্য: {name}',
+      meNext: '🚚 পরের delivery: {name}',
+      meLeft: '📦 মোট বাকি delivery: {n}টা (পরেরটা সহ)',
+      curRoad: '🛣 এখন এই রাস্তায়: {road}',
+      viaRoad: 'আসছে: {road} দিয়ে',
+      driverLine: '🚚 ড্রাইভার: {name}',
+      callBtn: 'কল করুন',
+      waBtn: 'WhatsApp',
+      chatTitle: '💬 ড্রাইভারের সাথে চ্যাট করুন',
+      chatPh: 'মেসেজ লিখুন…',
+      chatSend: 'পাঠান',
+      chatYou: 'আপনি',
+      chatDriver: 'ড্রাইভার',
+      chatOffice: 'Hongkong Cosmetics (অফিস)',
+      fbTitle: 'Delivery কেমন ছিল? একটা মুখে চাপ দিন 👇',
+      fbNameLabel: '1. Customer-এর নাম =',
+      fbCommentsLabel: '2. আপনার comments =',
+      fbPh: 'কিছু লিখতে চাইলে লিখুন (ইচ্ছা হলে)…',
+      fbSubmit: 'Comment পাঠান',
+      fbThanks: '🙏 ধন্যবাদ! আপনার feedback পৌঁছেছে।',
+      fbError: 'পাঠানো যায়নি — আবার চেষ্টা করুন।'
+    },
+    en: {
+      offTitle: 'This link is closed now',
+      offText: 'Live location has been turned off, or the link has expired.',
+      doneTitle: '✅ Already received the delivery',
+      deliveredAt: '🕐 Delivered at {time}',
+      endedTitle: 'ℹ️ Live tracking for this delivery has ended',
+      endedText: 'The driver has ended live tracking. Please contact the office if you need help.',
+      delTitle: '🚚 Your delivery is on its way',
+      meTitle: '{name} — live location',
+      moving: '🚗 On the way',
+      stopped: '⏸ Stopped right now',
+      liveOff: '⏸ Live location is off right now',
+      stale: '⚠️ Last updated {m} min ago — connection may be slow',
+      ahead: '{n} more deliveries before yours',
+      youNext: 'Yours is the next delivery 🎉',
+      eta: 'About {m} more minutes (estimate)',
+      etaHm: 'About {h} hour(s) {m} minutes more (estimate)',
+      distLine: '📏 {d} to go',
+      stopLine: '📦 Destination: {name}',
+      meNext: '🚚 Next delivery: {name}',
+      meLeft: '📦 Total deliveries left: {n} (including the next one)',
+      curRoad: '🛣 Current road: {road}',
+      viaRoad: 'Coming via: {road}',
+      driverLine: '🚚 Driver: {name}',
+      callBtn: 'Call',
+      waBtn: 'WhatsApp',
+      chatTitle: '💬 Chat with your driver',
+      chatPh: 'Write a message…',
+      chatSend: 'Send',
+      chatYou: 'You',
+      chatDriver: 'Driver',
+      chatOffice: 'Hongkong Cosmetics (Office)',
+      fbTitle: 'How was your delivery? Tap a face 👇',
+      fbNameLabel: '1. Customer name =',
+      fbCommentsLabel: '2. Your comments =',
+      fbPh: 'Write a comment (optional)…',
+      fbSubmit: 'Send comment',
+      fbThanks: '🙏 Thank you! Your feedback has been received.',
+      fbError: 'Could not send — please try again.'
+    },
+    ar: {
+      offTitle: 'هذا الرابط مغلق الآن',
+      offText: 'تم إيقاف الموقع المباشر، أو انتهت صلاحية الرابط.',
+      doneTitle: '✅ تم استلام الطلب بالفعل',
+      deliveredAt: '🕐 تم التوصيل في {time}',
+      endedTitle: 'ℹ️ انتهى التتبع المباشر لهذا الطلب',
+      endedText: 'أنهى السائق التتبع المباشر. يرجى التواصل مع المكتب عند الحاجة.',
+      delTitle: '🚚 طلبك في الطريق',
+      meTitle: '{name} — live location',
+      moving: '🚗 قادم',
+      stopped: '⏸ متوقف الآن',
+      liveOff: '⏸ الموقع المباشر متوقف الآن',
+      stale: '⚠️ آخر تحديث قبل {m} دقيقة — قد يكون الاتصال بطيئًا',
+      ahead: 'تبقّى {n} توصيلات قبل توصيلك',
+      youNext: 'توصيلك هو التالي 🎉',
+      eta: 'حوالي {m} دقائق إضافية (تقدير)',
+      etaHm: 'حوالي {h} ساعة و{m} دقيقة إضافية (تقدير)',
+      distLine: '📏 تبقّى {d}',
+      stopLine: '📦 الوجهة: {name}',
+      meNext: '🚚 التوصيلة التالية: {name}',
+      meLeft: '📦 إجمالي التوصيلات المتبقية: {n} (تشمل التالية)',
+      curRoad: '🛣 الطريق الحالي: {road}',
+      viaRoad: 'قادم عبر: {road}',
+      driverLine: '🚚 السائق: {name}',
+      callBtn: 'اتصال',
+      waBtn: 'واتساب',
+      chatTitle: '💬 تحدّث مع السائق',
+      chatPh: 'اكتب رسالة…',
+      chatSend: 'إرسال',
+      chatYou: 'أنت',
+      chatDriver: 'السائق',
+      chatOffice: 'Hongkong Cosmetics (المكتب)',
+      fbTitle: 'كيف كانت خدمة التوصيل؟ اضغط على وجه 👇',
+      fbNameLabel: '1. اسم العميل =',
+      fbCommentsLabel: '2. تعليقاتك =',
+      fbPh: 'اكتب تعليقًا إن أردت…',
+      fbSubmit: 'إرسال التعليق',
+      fbThanks: '🙏 شكرًا! وصل تقييمك.',
+      fbError: 'تعذّر الإرسال — حاول مرة أخرى.'
+    },
+    hi: {
+      offTitle: 'यह link अब बंद है',
+      offText: 'Live location बंद कर दिया गया है, या link खत्म हो गया है।',
+      doneTitle: '✅ Delivery पहले ही मिल चुकी है',
+      deliveredAt: '🕐 Delivery {time} पर पहुँची',
+      endedTitle: 'ℹ️ इस delivery की live tracking खत्म हो गई है',
+      endedText: 'Driver ने live tracking बंद कर दी है। ज़रूरत हो तो office से संपर्क करें।',
+      delTitle: '🚚 आपकी delivery आ रही है',
+      meTitle: '{name} — live location',
+      moving: '🚗 आ रहा है',
+      stopped: '⏸ अभी रुका हुआ है',
+      liveOff: '⏸ Live location अभी बंद है',
+      stale: '⚠️ आख़िरी update {m} मिनट पहले — connection धीमा हो सकता है',
+      ahead: 'आपसे पहले और {n} लोगों की delivery बाकी है',
+      youNext: 'अगली delivery आपकी ही है 🎉',
+      eta: 'अनुमानित और {m} मिनट लग सकते हैं (अंदाज़)',
+      etaHm: 'अनुमानित और {h} घंटा {m} मिनट लग सकते हैं (अंदाज़)',
+      distLine: '📏 अभी {d} बाकी',
+      stopLine: '📦 गंतव्य: {name}',
+      meNext: '🚚 अगली delivery: {name}',
+      meLeft: '📦 कुल बची delivery: {n} (अगली वाली समेत)',
+      curRoad: '🛣 अभी इस सड़क पर: {road}',
+      viaRoad: 'आ रहा है: {road} से',
+      driverLine: '🚚 Driver: {name}',
+      callBtn: 'Call करें',
+      waBtn: 'WhatsApp',
+      chatTitle: '💬 Driver से chat करें',
+      chatPh: 'Message लिखें…',
+      chatSend: 'भेजें',
+      chatYou: 'आप',
+      chatDriver: 'Driver',
+      chatOffice: 'Hongkong Cosmetics (Office)',
+      fbTitle: 'Delivery कैसी थी? एक face पर tap करें 👇',
+      fbNameLabel: '1. Customer का नाम =',
+      fbCommentsLabel: '2. आपके comments =',
+      fbPh: 'कुछ लिखना चाहें तो लिखें (इच्छा हो तो)…',
+      fbSubmit: 'Comment भेजें',
+      fbThanks: '🙏 धन्यवाद! आपका feedback मिल गया।',
+      fbError: 'भेजा नहीं गया — फिर कोशिश करें।'
+    },
+    ml: {
+      offTitle: 'ഈ link ഇപ്പോൾ അടച്ചിരിക്കുന്നു',
+      offText: 'Live location ഓഫ് ചെയ്തിരിക്കുന്നു, അല്ലെങ്കിൽ link-ന്റെ കാലാവധി കഴിഞ്ഞു.',
+      doneTitle: '✅ Delivery ഇതിനകം ലഭിച്ചു',
+      deliveredAt: '🕐 Delivery {time}-ന് എത്തി',
+      endedTitle: 'ℹ️ ഈ delivery-യുടെ live tracking അവസാനിച്ചു',
+      endedText: 'Driver live tracking അവസാനിപ്പിച്ചു. സഹായം വേണമെങ്കിൽ office-മായി ബന്ധപ്പെടൂ.',
+      delTitle: '🚚 നിങ്ങളുടെ delivery വരുന്നു',
+      meTitle: '{name} — live location',
+      moving: '🚗 വരുന്നു',
+      stopped: '⏸ ഇപ്പോൾ നിർത്തിയിരിക്കുന്നു',
+      liveOff: '⏸ Live location ഇപ്പോൾ ഓഫാണ്',
+      stale: '⚠️ അവസാന update {m} മിനിറ്റ് മുമ്പ് — connection പതുക്കെയാകാം',
+      ahead: 'നിങ്ങൾക്ക് മുമ്പ് ഇനി {n} പേരുടെ delivery ബാക്കിയുണ്ട്',
+      youNext: 'അടുത്ത delivery നിങ്ങളുടേതാണ് 🎉',
+      eta: 'ഏകദേശം ഇനി {m} മിനിറ്റ് (ഊഹം)',
+      etaHm: 'ഏകദേശം ഇനി {h} മണിക്കൂർ {m} മിനിറ്റ് (ഊഹം)',
+      distLine: '📏 ഇനി {d} ബാക്കി',
+      stopLine: '📦 ലക്ഷ്യസ്ഥാനം: {name}',
+      meNext: '🚚 അടുത്ത delivery: {name}',
+      meLeft: '📦 ആകെ ബാക്കി delivery: {n} (അടുത്തത് ഉൾപ്പെടെ)',
+      curRoad: '🛣 ഇപ്പോൾ ഈ റോഡിൽ: {road}',
+      viaRoad: 'വരുന്നത്: {road} വഴി',
+      driverLine: '🚚 Driver: {name}',
+      callBtn: 'വിളിക്കൂ',
+      waBtn: 'WhatsApp',
+      chatTitle: '💬 Driver-മായി chat ചെയ്യൂ',
+      chatPh: 'Message എഴുതൂ…',
+      chatSend: 'അയക്കൂ',
+      chatYou: 'നിങ്ങൾ',
+      chatDriver: 'Driver',
+      chatOffice: 'Hongkong Cosmetics (Office)',
+      fbTitle: 'Delivery എങ്ങനെയുണ്ടായിരുന്നു? ഒരു മുഖത്ത് അമർത്തൂ 👇',
+      fbNameLabel: '1. Customer-ന്റെ പേര് =',
+      fbCommentsLabel: '2. നിങ്ങളുടെ comments =',
+      fbPh: 'എന്തെങ്കിലും എഴുതണമെങ്കിൽ എഴുതൂ (ഇഷ്ടമെങ്കിൽ)…',
+      fbSubmit: 'Comment അയക്കൂ',
+      fbThanks: '🙏 നന്ദി! നിങ്ങളുടെ feedback ലഭിച്ചു.',
+      fbError: 'അയക്കാൻ കഴിഞ്ഞില്ല — വീണ്ടും ശ്രമിക്കൂ.'
+    },
+    zh: {
+      offTitle: '此链接已关闭',
+      offText: '实时位置已关闭，或链接已过期。',
+      doneTitle: '✅ 已收到配送',
+      deliveredAt: '🕐 送达时间 {time}',
+      endedTitle: 'ℹ️ 本次配送的实时跟踪已结束',
+      endedText: '司机已结束实时跟踪。如需帮助请联系办公室。',
+      delTitle: '🚚 您的配送正在路上',
+      meTitle: '{name} — 实时位置',
+      moving: '🚗 正在路上',
+      stopped: '⏸ 目前已停下',
+      liveOff: '⏸ 实时位置目前已关闭',
+      stale: '⚠️ 上次更新在 {m} 分钟前 — 连接可能较慢',
+      ahead: '在您之前还有 {n} 单配送',
+      youNext: '下一单就是您的 🎉',
+      eta: '预计还需约 {m} 分钟（估算）',
+      etaHm: '预计还需约 {h} 小时 {m} 分钟（估算）',
+      distLine: '📏 还剩 {d}',
+      stopLine: '📦 目的地：{name}',
+      meNext: '🚚 下一单配送：{name}',
+      meLeft: '📦 剩余配送总数：{n}（含下一单）',
+      curRoad: '🛣 当前道路：{road}',
+      viaRoad: '经由：{road}',
+      driverLine: '🚚 司机：{name}',
+      callBtn: '拨打电话',
+      waBtn: 'WhatsApp',
+      chatTitle: '💬 与司机聊天',
+      chatPh: '输入消息…',
+      chatSend: '发送',
+      chatYou: '您',
+      chatDriver: '司机',
+      chatOffice: 'Hongkong Cosmetics（办公室）',
+      fbTitle: '配送服务如何？点击一个表情 👇',
+      fbNameLabel: '1. 客户姓名 =',
+      fbCommentsLabel: '2. 您的评论 =',
+      fbPh: '写下您的意见（可选）…',
+      fbSubmit: '发送评论',
+      fbThanks: '🙏 谢谢！已收到您的反馈。',
+      fbError: '发送失败 — 请重试。'
+    }
+  };
+
+  /* v2.5: the customer can switch language himself (buttons at
+     the top); his saved choice wins over the driver's app
+     language carried on the node. */
+  var savedLang = null;
+  try{ savedLang = localStorage.getItem('hk_viewer_lang_v1'); }catch(e){}
+  if(savedLang && !STR[savedLang]) savedLang = null;
+  var lastNode = null, lastLang = 'en', customerEtaMins = null; /* v10.50 pill=top eta */
+  function pickLang(node){
+    if(savedLang && STR[savedLang]) return savedLang;
+    var l = node && node.lang;
+    if(l && STR[l]) return l;
+    var nav = ((typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase();
+    var pre = nav.slice(0, 2);
+    if(STR[pre]) return pre;
+    return 'en';
+  }
+  function markLangBtns(lang){
+    document.querySelectorAll('.v-lang-btn').forEach(function(b){
+      b.classList.toggle('sel', b.getAttribute('data-vlang') === lang);
+    });
+  }
+  function setViewerLang(lang){
+    if(!STR[lang]) return;
+    savedLang = lang;
+    try{ localStorage.setItem('hk_viewer_lang_v1', lang); }catch(e){}
+    render(lastNode);
+  }
+  document.querySelectorAll('.v-lang-btn').forEach(function(b){
+    b.addEventListener('click', function(){ setViewerLang(b.getAttribute('data-vlang')); });
+  });
+  function classify(node){
+    if(!node || typeof node !== 'object') return 'off';
+    /* v4.4: during the driver's 10-min arrival hold the node is
+       still live (done:false) — done appears only when the pin
+       closes, then stays for feedback. */
+    if(node.done) return node.ended ? 'ended' : 'done';
+    if(node.kind === 'me' || node.kind === 'delivery') return 'live';
+    return 'off';
+  }
+  /* v1.5 HONEST STALENESS: "Stopped right now" is only claimed
+     when the data is FRESH and the speed really is ~0. Before, any
+     old node with speed 0 (publishing interrupted by an app
+     update, a killed service, no signal) showed "Stopped right
+     now" forever while the driver had long moved on. Freshness is
+     judged on fixTs (when the GPS fix was taken) when present,
+     else the node write time ts. */
+  var STALE_MS = 120000; /* no fresh fix for 2 min = stale, not stopped */
+  function nodeFixTs(node){
+    if(node && typeof node.fixTs === 'number' && node.fixTs > 0) return node.fixTs;
+    if(node && typeof node.ts === 'number' && node.ts > 0) return node.ts;
+    return null;
+  }
+  function nodeAgeMs(node, now){
+    var t = nodeFixTs(node);
+    if(t == null) return null;
+    return Math.max(0, (typeof now === 'number' ? now : Date.now()) - t);
+  }
+  function moveState(node, now){
+    /* v3.1: driver turned Live OFF — stopped, however fresh. */
+    if(node && node.liveOff === true) return 'liveoff';
+    var age = nodeAgeMs(node, now);
+    if(age == null || age > STALE_MS) return 'stale';
+    if(node && typeof node.speedKmh === 'number') return node.speedKmh >= 3 ? 'moving' : 'stopped';
+    return 'moving'; /* fresh fix, speed unknown: never claim stopped */
+  }
+  function fmtT(tpl, vals){
+    var s = String(tpl == null ? '' : tpl);
+    for(var k in vals){ s = s.split('{' + k + '}').join(vals[k]); }
+    return s;
+  }
+  /* v1.7: the delivered time line. deliveredAt is the completion
+     moment the app wrote; older terminal nodes only carry ts
+     (the same moment, written by the same payload), so fall back
+     to it. No timestamp at all -> '' (arrived screen, no fake
+     time). Shown in the VIEWER's local timezone; the date is
+     included when it was not today. Ended links never call this. */
+  var LOCALES = { bn: 'bn-BD', en: 'en-US', ar: 'ar-AE', hi: 'hi-IN', ml: 'ml-IN', zh: 'zh-CN' };
+  function deliveredAtLine(node, S, lang, now){
+    var t = null;
+    if(node && typeof node.deliveredAt === 'number' && node.deliveredAt > 0) t = node.deliveredAt;
+    else if(node && typeof node.ts === 'number' && node.ts > 0) t = node.ts;
+    if(t == null) return '';
+    var d = new Date(t);
+    if(isNaN(d.getTime())) return '';
+    var loc = LOCALES[lang] || 'en-US';
+    var time = '';
+    try{ time = d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' }); }
+    catch(e){ time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+    var today = new Date(typeof now === 'number' ? now : Date.now());
+    var sameDay = d.getFullYear() === today.getFullYear() &&
+      d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+    if(!sameDay){
+      var date = '';
+      try{ date = d.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); }
+      catch(e){ date = d.toLocaleDateString(); }
+      time = date + ', ' + time;
+    }
+    return fmtT(S.deliveredAt, { time: time });
+  }
+  function distM(a, b){
+    var R = 6371000, rad = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  }
+  /* v4.6: human distance — metres under 1 km, else km with 1 decimal. */
+  function fmtDist(m){
+    if(typeof m !== 'number' || isNaN(m) || m < 0) return '';
+    if(m < 1000) return Math.round(m) + ' m';
+    return (m / 1000).toFixed(1) + ' km';
+  }
+  /* v4.6: the LIVE eta — recomputed on every poll from the fresh
+     driver→stop distance and the driver's CURRENT speed while he is
+     moving (the node's etaMins is a plan-time estimate that goes
+     stale as traffic changes). Falls back to the node's etaMins when
+     he is stopped or the distance is unknown; null when neither
+     exists. Always shown with the estimate wording. */
+  function liveEtaMins(node, dMeters){
+    var base = null;
+    if(typeof dMeters === 'number' && dMeters >= 0 &&
+       node && typeof node.speedKmh === 'number' && node.speedKmh >= 3){
+      var secs = dMeters / (node.speedKmh / 3.6);
+      base = Math.max(1, Math.round(secs / 60));
+    } else if(node && typeof node.etaMins === 'number' && node.etaMins > 0){
+      base = node.etaMins;
+    }
+    /* v1.5 ETA FLOOR: never absurdly low. Even at a steady
+       60 km/h the remaining distance takes ~1 min per km, and
+       each delivery still ahead of this customer takes real
+       minutes (stop, unload, next leg) — allow 5 min each.
+       (5.9 km + 3 ahead used to show "About 2 more minutes".) */
+    var ahead = (node && typeof node.ahead === 'number' && node.ahead > 0) ? node.ahead : 0;
+    var floor = ahead * 5;
+    if(typeof dMeters === 'number' && dMeters >= 0) floor += Math.ceil(dMeters / 1000);
+    /* v3.6: customer ETA shows real time + 15 minutes extra
+       (Jahid: 50 min real -> customer sees 1h05).
+       v10.51 (Jahid 2026-12-25): FIRST customer (ahead === 0,
+       "Yours is the next delivery") sees REAL time only — no
+       +15, and no 1-min-per-km floor inflating it past the real
+       road time (45.6 km at 80 km/h showed 1h01 top / 37 pill;
+       real is ~37). Top text and map pill both read this same
+       value via customerEtaMins (v10.50), so both show real.
+       Everyone after the first keeps the old rule unchanged:
+       cumulative plan, floor, +15. ahead missing (personal
+       link) also keeps the old rule. */
+    var plan = (node && typeof node.etaMins === 'number' && node.etaMins > 0) ? node.etaMins : 0;
+    if(node && node.ahead === 0){
+      if(base == null && !plan) return floor > 0 ? floor : null;
+      return Math.max(base || 0, plan, 1);
+    }
+    if(base == null && !plan) return floor > 0 ? floor + 15 : null;
+    /* Never undercut cumulative plan (30+20=50 -> sees 65 even moving) */
+    return Math.max(base || 0, plan, floor, 1) + 15;
+  }
+
+  function fmtEta(S, mins){
+    mins = Math.max(0, Math.round(mins));
+    if(mins >= 60 && S.etaHm) return fmtT(S.etaHm, { h: Math.floor(mins/60), m: mins % 60 });
+    return fmtT(S.eta, { m: mins });
+  }
+  var el = {
+    title: document.getElementById('vTitle'),
+    status: document.getElementById('vStatus'),
+    sub: document.getElementById('vSub'),
+    eta: document.getElementById('vEta'),
+    dist: document.getElementById('vDist'),
+    speed: document.getElementById('vSpeed'),
+    left: document.getElementById('vLeft'),
+    road: document.getElementById('vRoad'),
+    curRoad: document.getElementById('vCurRoad'),
+    via: document.getElementById('vVia'),
+    map: document.getElementById('vMap'),
+    contact: document.getElementById('vContact'),
+    driver: document.getElementById('vDriver'),
+    phone: document.getElementById('vPhone'),
+    call: document.getElementById('vCall'),
+    wa: document.getElementById('vWa'),
+    callTx: document.getElementById('vCallTx'),
+    waTx: document.getElementById('vWaTx'),
+    chat: document.getElementById('vChat'),
+    chatTitle: document.getElementById('vChatTitle'),
+    chatList: document.getElementById('vChatList'),
+    chatInput: document.getElementById('vChatInput'),
+    chatSend: document.getElementById('vChatSend'),
+    feedback: document.getElementById('vFeedback'),
+    fbTitle: document.getElementById('vFbTitle'),
+    fbForm: document.getElementById('vFbForm'),
+    fbFaces: document.getElementById('vFbFaces'),
+    fbComment: document.getElementById('vFbComment'),
+    fbFields: document.getElementById('vFbFields'),
+    fbName: document.getElementById('vFbName'),
+    fbNameLabel: document.getElementById('vFbNameLabel'),
+    fbCommentsLabel: document.getElementById('vFbCommentsLabel'),
+    fbCommentSend: document.getElementById('vFbCommentSend'),
+    fbCommentMsg: document.getElementById('vFbCommentMsg'),
+    fbMsg: document.getElementById('vFbMsg'),
+    fbDone: document.getElementById('vFbDone'),
+    fbDoneFaces: document.getElementById('vFbDoneFaces'),
+    fbDoneName: document.getElementById('vFbDoneName'),
+    fbDoneComment: document.getElementById('vFbDoneComment')
+  };
+
+  /* v1.2: normalize a stored phone number to international digits
+     for wa.me / tel: links — strip everything non-digit (a leading
+     '+' goes with it), drop an international '00' prefix, and turn
+     a local leading '0' into the UAE country code '971'. A number
+     already starting with '971' is kept as it is. */
+  function waNumber(phone){
+    var d = String(phone == null ? '' : phone).replace(/\D/g, '');
+    if(!d) return '';
+    if(d.indexOf('00') === 0) d = d.slice(2);
+    if(d.charAt(0) === '0') d = '971' + d.slice(1);
+    return d;
+  }
+
+  /* v1.2: the driver contact row — the driver's name, his number
+     as stored, and one-tap Call / WhatsApp buttons. Shown only
+     while the link is live and the node carries a usable number. */
+  var vSpeedShown = 0, vSpeedTarget = null, vSpeedRaf = null, vSpeedLastT = 0;
+  function renderSpeed(node){
+    if(!el.speed) return;
+    if(!node || typeof node.speedKmh !== 'number'){ el.speed.textContent = ''; vSpeedTarget = null; return; }
+    vSpeedTarget = Math.min(160, Math.max(0, node.speedKmh)); if(vSpeedTarget < 3) vSpeedTarget = 0;
+    if(vSpeedRaf) return;
+    var step = function(t){
+      vSpeedRaf = null;
+      if(vSpeedTarget == null) return;
+      var nowMs = (typeof t === 'number') ? t : Date.now();
+      var dt = vSpeedLastT ? Math.min(100, Math.max(1, nowMs-vSpeedLastT)) : 16.7;
+      vSpeedLastT = nowMs;
+      var want = vSpeedShown + (vSpeedTarget-vSpeedShown)*(1-Math.exp(-dt/450));
+      var maxStep = (vSpeedTarget > vSpeedShown ? 45 : 55) * dt/1000;
+      vSpeedShown += Math.max(-maxStep, Math.min(maxStep, want-vSpeedShown));
+      if(Math.abs(vSpeedTarget - vSpeedShown) < 0.4) vSpeedShown = vSpeedTarget;
+      el.speed.textContent = '🚐 ' + Math.round(vSpeedShown) + ' km/h'; /* car number only on van plate */
+      if(vSpeedShown !== vSpeedTarget && typeof requestAnimationFrame === 'function')
+        vSpeedRaf = requestAnimationFrame(step);
+    };
+    if(typeof requestAnimationFrame === 'function') vSpeedRaf = requestAnimationFrame(step); else step();
+  }
+  function renderContact(node, S){
+    var intl = waNumber(node && node.phone);
+    if(!intl){ el.contact.style.display = 'none'; return; }
+    el.contact.style.display = '';
+    el.driver.textContent = fmtT(S.driverLine, { name: node.driverName || node.name || 'JD Smart Delivery' });
+    el.phone.textContent = node.phone || '';
+    el.call.href = 'tel:+' + intl;
+    el.wa.href = 'https://wa.me/' + intl;
+    el.callTx.textContent = S.callBtn;
+    el.waTx.textContent = S.waBtn;
+  }
+
+  /* v1.2: the chat thread under this link's node ({pushKey:
+     {from, text, ts}}). Customer messages are "You" (right side),
+     the driver's sit left, and the office's (from the GM panel)
+     sit left in their own colour under the company name. All text
+     renders through textContent — never innerHTML. Rebuilt only
+     when the thread actually changed, so polling never flickers. */
+  /* v2.6: chat auto-translate (MyMemory free API, no key, CORS ok).
+     Every sent message carries the sender's UI lang; old messages
+     without lang are detected by script. On display, a message in
+     another language is translated into MY UI language: translated
+     text big, original smaller below with a 🌐 marker. Same lang,
+     very short / emoji / number-only, or any API failure/limit ->
+     original only; translation can never break the chat. Results
+     cached in localStorage (hash+src+tgt) so repeats cost nothing. */
+  var hkTrMem = {}, hkTrPending = {};
+  function hkTrDetect(text){
+    var s = String(text || '');
+    if(/[一-鿿㐀-䶿]/.test(s)) return 'zh';
+    if(/[؀-ۿݐ-ݿ]/.test(s)) return 'ar';
+    if(/[ঀ-৿]/.test(s)) return 'bn';
+    if(/[ऀ-ॿ]/.test(s)) return 'hi';
+    if(/[ഀ-ൿ]/.test(s)) return 'ml';
+    return 'en';
+  }
+  function hkTrMsgLang(m){
+    var l = (m && typeof m.lang === 'string') ? m.lang.toLowerCase().slice(0, 2) : '';
+    return /^[a-z]{2}$/.test(l) ? l : hkTrDetect(m && m.text);
+  }
+  function hkTrSkip(text){
+    var s = String(text || '').trim();
+    if(s.length < 3) return true;
+    return !/[A-Za-zÀ-ɏ؀-ۿऀ-ॿঀ-৿ഀ-ൿ㐀-鿿]/.test(s);
+  }
+  function hkTrHash(s){
+    var h1 = 5381, h2 = 52711, i, c;
+    for(i = 0; i < s.length; i++){ c = s.charCodeAt(i); h1 = ((h1 * 33) ^ c) >>> 0; h2 = ((h2 * 31) + c) >>> 0; }
+    return h1.toString(36) + '.' + h2.toString(36) + '.' + s.length;
+  }
+  function hkTrCacheGet(key){
+    if(Object.prototype.hasOwnProperty.call(hkTrMem, key)) return hkTrMem[key];
+    try{
+      var all = JSON.parse(localStorage.getItem('hk_tr_cache_v1') || '{}');
+      if(all && typeof all[key] === 'string'){ hkTrMem[key] = all[key]; return all[key]; }
+    }catch(e){}
+    return null;
+  }
+  function hkTrCacheSet(key, val){
+    hkTrMem[key] = val;
+    try{
+      var all = JSON.parse(localStorage.getItem('hk_tr_cache_v1') || '{}');
+      if(!all || typeof all !== 'object') all = {};
+      if(Object.keys(all).length > 200) all = {};
+      all[key] = val;
+      localStorage.setItem('hk_tr_cache_v1', JSON.stringify(all));
+    }catch(e){}
+  }
+  function hkTrCode(l){ return l === 'zh' ? 'zh-CN' : l; }
+  function hkTrTranslate(text, src, tgt){
+    var key = hkTrHash(text) + '|' + src + '|' + tgt;
+    var hit = hkTrCacheGet(key);
+    if(hit) return Promise.resolve(hit);
+    if(hkTrPending[key]) return hkTrPending[key];
+    if(typeof fetch !== 'function') return Promise.resolve(null);
+    var p = fetch('https://api.mymemory.translated.net/get?q=' +
+        encodeURIComponent(String(text).slice(0, 500)) +
+        '&langpair=' + encodeURIComponent(hkTrCode(src) + '|' + hkTrCode(tgt)))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var tr = (d && d.responseData && typeof d.responseData.translatedText === 'string')
+          ? d.responseData.translatedText.trim() : '';
+        var st = d ? String(d.responseStatus) : '';
+        if(!tr || (st && st !== '200') ||
+           /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID (SOURCE|TARGET|EMAIL)|NO QUERY SPECIFIED/i.test(tr))
+          return null;
+        if(tr === String(text).trim()) return null;
+        hkTrCacheSet(key, tr);
+        return tr;
+      })
+      .catch(function(){ return null; })
+      .then(function(v){ delete hkTrPending[key]; return v; });
+    hkTrPending[key] = p;
+    return p;
+  }
+  function hkTrApply(txEl, origEl, m, myLang){
+    try{
+      var src = hkTrMsgLang(m);
+      if(!myLang || src === myLang || hkTrSkip(m.text)) return;
+      hkTrTranslate(m.text, src, myLang).then(function(tr){
+        if(!tr) return;
+        txEl.textContent = tr;
+        origEl.textContent = '🌐 ' + m.text;
+        origEl.style.display = 'block';
+      });
+    }catch(e){}
+  }
+
+  var chatSig = null;
+  function renderChat(node, S, lang){
+    var chatObj = (node && node.chat && typeof node.chat === 'object') ? node.chat : null;
+    var msgs = [];
+    if(chatObj){
+      msgs = Object.keys(chatObj).sort().map(function(k){ return chatObj[k]; })
+        .filter(function(m){ return m && typeof m === 'object' && typeof m.text === 'string'; })
+        .sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
+    }
+    var sig = (lang || '') + '|' + msgs.map(function(m){ return m.from + ':' + m.ts + ':' + (m.lang || '') + ':' + m.text; }).join('|');
+    if(sig === chatSig) return;
+    chatSig = sig;
+    el.chatList.innerHTML = '';
+    msgs.forEach(function(m){
+      var b = document.createElement('div');
+      b.className = 'chat-msg ' + (m.from === 'customer' ? 'cm-cust' : (m.from === 'gm' ? 'cm-gm' : 'cm-drv'));
+      var who = document.createElement('span');
+      who.className = 'cm-who';
+      who.textContent = m.from === 'customer' ? S.chatYou : (m.from === 'gm' ? S.chatOffice : S.chatDriver);
+      var tx = document.createElement('span');
+      tx.textContent = m.text;
+      var orig = document.createElement('span');
+      orig.className = 'cm-orig'; orig.style.display = 'none';
+      b.appendChild(who); b.appendChild(tx); b.appendChild(orig);
+      hkTrApply(tx, orig, m, lang);
+      if(typeof m.ts === 'number' && m.ts > 0){
+        var tm = document.createElement('span');
+        tm.className = 'cm-time';
+        try{ tm.textContent = new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }catch(e){ tm.textContent = ''; }
+        b.appendChild(tm);
+      }
+      el.chatList.appendChild(b);
+    });
+    el.chatList.scrollTop = el.chatList.scrollHeight;
+  }
+  function hideContactChat(){
+    el.contact.style.display = 'none';
+    el.chat.style.display = 'none';
+  }
+
+  /* v2.4: customer emoji-face feedback (v2.3 was stars). The
+     moment a real delivery completes (done, never ended) the face
+     row sits at the FRONT of the delivered screen and ONE tap
+     submits instantly — no separate submit button. Faces:
+     😡1 🙁2 🙂3 😄4 😍5, stored as stars:1-5 (same payload as
+     v2.3, so panel averages keep working). Shown only when the
+     node carries driverId (app since v2.3 — older links get no
+     card). Storage: PUT fleet/<driverId>/feedback/<token> — fleet
+     write is allowed by the rules, fleet READ is admin-only, so
+     the GM panel reads ratings and customers can never read each
+     other's. Mirrored onto live/<token>.feedback (PATCH) +
+     localStorage so a reload shows the chosen face read-only.
+     After the tap an optional comment can still be added; it
+     updates the same feedback node, rating itself never changes.
+     Polling re-renders every 3 s, so state/typing is never
+     cleared by a re-render. */
+  var FB_FACES = ['😡', '🙁', '🙂', '😄', '😍'];
+  var fbStars = 0, fbDriverId = null, fbSubmitted = null, fbBusy = false;
+  function fbValid(f){
+    return (f && typeof f === 'object' && typeof f.stars === 'number' &&
+      f.stars >= 1 && f.stars <= 5) ? f : null;
+  }
+  function fbStored(){
+    try{
+      var raw = localStorage.getItem('hk_fb_' + id);
+      return raw ? fbValid(JSON.parse(raw)) : null;
+    }catch(e){ return null; }
+  }
+  function fbLang(){
+    var S = STR[pickLang(null)] || STR.en;
+    return STR[document.documentElement.lang] || S;
+  }
+  function fbPaint(){
+    var btns = el.fbFaces.querySelectorAll('.fb-face');
+    for(var i = 0; i < btns.length; i++){
+      var n = Number(btns[i].getAttribute('data-face'));
+      btns[i].className = 'fb-face' + (n === fbStars ? ' on' : '');
+    }
+  }
+  function fbPaintLabels(S){
+    el.fbNameLabel.textContent = S.fbNameLabel || '1. Customer name =';
+    el.fbCommentsLabel.textContent = S.fbCommentsLabel || '2. Your comments =';
+    el.fbComment.placeholder = S.fbPh;
+    el.fbCommentSend.textContent = S.fbSubmit;
+  }
+  function fbNameVal(){
+    return String((el.fbName && el.fbName.value) || '').trim().slice(0, 80);
+  }
+  function fbCommentVal(){
+    return String((el.fbComment && el.fbComment.value) || '').trim().slice(0, 300);
+  }
+  function fbShowDone(f, S){
+    el.feedback.style.display = '';
+    el.fbTitle.textContent = S.fbThanks;
+    el.fbForm.style.display = 'none';
+    el.fbDone.style.display = '';
+    el.fbDoneFaces.innerHTML = '';
+    for(var i = 1; i <= 5; i++){
+      var sp = document.createElement('span');
+      sp.textContent = FB_FACES[i - 1];
+      if(i === Math.round(f.stars)) sp.className = 'on';
+      el.fbDoneFaces.appendChild(sp);
+    }
+    var comment = (typeof f.comment === 'string') ? f.comment : '';
+    var custName = (typeof f.customerName === 'string') ? f.customerName : '';
+    el.fbDoneName.textContent = custName ?
+      ((S.fbNameLabel || '1. Customer name =') + ' ' + custName) : '';
+    el.fbDoneComment.textContent = comment ?
+      ((S.fbCommentsLabel || '2. Your comments =') + ' ' + comment) : '';
+    /* Name/comments typed before the face tap are already saved with
+       it; fields stay only while one is still missing, so the
+       customer can add it after. Never overwrite typing on poll. */
+    if(custName && !el.fbName.value) el.fbName.value = custName;
+    if(comment && !el.fbComment.value) el.fbComment.value = comment;
+    el.fbFields.style.display = (custName && comment) ? 'none' : '';
+    el.fbCommentSend.style.display = '';
+    fbPaintLabels(S);
+  }
+  function updateFeedback(node, S){
+    if(node && typeof node.driverId === 'string' && node.driverId)
+      fbDriverId = node.driverId;
+    var existing = fbSubmitted || fbValid(node && node.feedback) || fbStored();
+    if(existing){ fbSubmitted = existing; fbShowDone(existing, S); return; }
+    if(!fbDriverId){ el.feedback.style.display = 'none'; return; }
+    el.feedback.style.display = '';
+    el.fbDone.style.display = 'none';
+    el.fbForm.style.display = '';
+    el.fbTitle.textContent = S.fbTitle;
+    el.fbFields.style.display = '';
+    el.fbCommentSend.style.display = 'none';
+    fbPaintLabels(S);
+    fbPaint();
+  }
+  function hideFeedback(){ el.feedback.style.display = 'none'; }
+  function fbWrite(payload){
+    return fetch(FB_BASE + '/fleet/' + encodeURIComponent(fbDriverId) +
+        '/feedback/' + encodeURIComponent(id) + '.json', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function(r){ if(!r || !r.ok) throw new Error('fb http ' + (r ? r.status : '?')); })
+      .then(function(){
+        fbSubmitted = payload;
+        try{ localStorage.setItem('hk_fb_' + id, JSON.stringify(payload)); }catch(e){}
+        /* mirror for reload read-only; best-effort (panel already
+           has the fleet copy, localStorage covers this browser) */
+        return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '.json', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feedback: payload })
+        }).catch(function(){});
+      });
+  }
+  function submitFeedback(value){
+    if(fbBusy || fbSubmitted || !id || !fbDriverId ||
+       typeof fetch !== 'function' || !(value >= 1 && value <= 5))
+      return Promise.resolve(false);
+    var S = fbLang();
+    fbStars = value;
+    fbPaint();
+    fbBusy = true;
+    el.fbMsg.textContent = '';
+    var payload = { stars: value, comment: fbCommentVal(), customerName: fbNameVal(), ts: Date.now(), customerNumber: fbCustNum || null };
+    return fbWrite(payload)
+      .then(function(){ fbBusy = false; fbShowDone(payload, S); return true; })
+      .catch(function(){
+        fbBusy = false;
+        el.fbMsg.textContent = S.fbError;
+        return false;
+      });
+  }
+  function sendFbComment(){
+    if(fbBusy || !fbSubmitted || !id || !fbDriverId ||
+       typeof fetch !== 'function')
+      return Promise.resolve(false);
+    var text = fbCommentVal() ||
+      ((typeof fbSubmitted.comment === 'string') ? fbSubmitted.comment : '');
+    var custName = fbNameVal() ||
+      ((typeof fbSubmitted.customerName === 'string') ? fbSubmitted.customerName : '');
+    if(!text && !custName) return Promise.resolve(false);
+    var S = fbLang();
+    fbBusy = true;
+    el.fbCommentSend.disabled = true;
+    el.fbCommentMsg.textContent = '';
+    var payload = { stars: fbSubmitted.stars, comment: text, customerName: custName,
+      ts: (typeof fbSubmitted.ts === 'number') ? fbSubmitted.ts : Date.now(),
+      customerNumber: fbCustNum || fbSubmitted.customerNumber || null };
+    return fbWrite(payload)
+      .then(function(){
+        fbBusy = false;
+        el.fbCommentSend.disabled = false;
+        fbShowDone(payload, S);
+        return true;
+      })
+      .catch(function(){
+        fbBusy = false;
+        el.fbCommentSend.disabled = false;
+        el.fbCommentMsg.textContent = S.fbError;
+        return false;
+      });
+  }
+  (function(){
+    var btns = el.fbFaces.querySelectorAll('.fb-face');
+    for(var i = 0; i < btns.length; i++){
+      (function(btn){
+        btn.addEventListener('click', function(){
+          if(fbSubmitted || fbBusy) return;
+          submitFeedback(Number(btn.getAttribute('data-face')) || 0);
+        });
+      })(btns[i]);
+    }
+    el.fbCommentSend.addEventListener('click', sendFbComment);
+  })();
+  var map = null, driverMk = null, stopMk = null, mapFitted = false, lastRoadPos = null;
+  /* v2.0: Google-Maps-like viewer — follow the truck until the
+     customer drags/rotates the map himself; the blue live button
+     brings the camera back. Heading comes from the node when the
+     app publishes it, else from the truck's own movement (old app
+     versions), and is kept while stopped so the front never spins. */
+  var mapCtls = null, followTruck = true, truckHeading = null, lastTruckPos = null, lastFollowPos = null, lastManualAt = 0;
+  function applyTruckFacing(){
+    if(driverMk && truckHeading != null && map)
+      driverMk.setRotation(truckHeading - map.hkBearing() + 90); /* +90 legacy; nose=top-down up */
+  }
+  function updateHeading(node, dPos){
+    var h = null;
+    if(node && typeof node.heading === 'number' && isFinite(node.heading))
+      h = ((node.heading % 360) + 360) % 360;
+    else if(lastTruckPos && window.HKMapUI && distM(lastTruckPos, dPos) >= 8)
+      h = HKMapUI.bearingDeg(lastTruckPos, dPos);
+    if(h != null && window.HKMapUI)
+      truckHeading = HKMapUI.smoothHeading(truckHeading, h, 0.5);
+    lastTruckPos = { lat: dPos.lat, lng: dPos.lng };
+    applyTruckFacing();
+  }
+  var driverMkCar = false, driverMkSig = ''; /* v4.8: is the driver marker currently the delivery car? */
+  var routeLine = null, routeAnchor = null, routeDestKey = null, routeSeq = 0, routeCoords = null;
+
+  /* v1.4 lag fix: poll every 3 s (was 5 s) and GLIDE the truck
+     marker to each new position over ~2.5 s instead of teleporting
+     it — at highway speed the old cadence left the truck stuck,
+     then jumping, visibly behind the real vehicle. A jump of more
+     than 2 km (link reopened, new run) snaps instantly instead of
+     gliding across the map. */
+  var POLL_MS = 3000; /* v10.4 data */ /* v4.1: fresher fixes, DR covers gaps */
+  var GLIDE_MS = 4500; /* v3.4: span the whole publish+poll gap, no stop-jump */
+  var glideFrom = null, glideTo = null, glideStart = 0, glideId = null;
+  function glideStep(now){
+    glideId = null;
+    if(!driverMk || !glideFrom || !glideTo) return;
+    var t = Math.min(1, (now - glideStart) / GLIDE_MS);
+    var gp = {
+      lat: glideFrom.lat + (glideTo.lat - glideFrom.lat) * t,
+      lng: glideFrom.lng + (glideTo.lng - glideFrom.lng) * t
+    };
+    driverMk.setLatLng([gp.lat, gp.lng]);
+    anchorRouteTo(gp); /* v2.0: blue line always starts at the truck */
+    if(t < 1 && typeof requestAnimationFrame === 'function') glideId = requestAnimationFrame(glideStep);
+  }
+  var lastCamEaseAt = 0;
+  function glideDriverTo(pos){
+    if(!driverMk) return;
+    driverMk.setLatLngSmooth([pos.lat, pos.lng], null, function(gp){
+      anchorRouteTo(gp);
+      /* v4.1: camera follows the gliding van continuously
+         (throttled ease), not stop-start on each poll */
+      var nowMs = Date.now();
+      if(map && mapFitted && followTruck){
+        lastCamEaseAt = nowMs;
+        lastFollowPos = { lat: gp.lat, lng: gp.lng };
+        map.hkEaseCamera({ lat: gp.lat, lng: gp.lng, smoothFrame: true, /* v10.5 van+camera one smoothed pos */
+          bearing: (truckHeading == null ? map.hkBearing() : truckHeading), paddingTop: Math.round(((map.gl && map.gl.getContainer && map.gl.getContainer().clientHeight) || 600) * 0.44) }); /* v9.1 Google nav lower-third nose-up */
+      }
+    });
+  }
+
+
+  function ensureMap(){
+    if(map || typeof L === 'undefined') return;
+    el.map.style.display = 'block';
+    map = L.map('vMap');
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    /* v2.0 controls: + / − / compass / blue live button, same as
+       the driver app. Dragging or rotating hands the map to the
+       customer (follow pauses); the blue button resumes follow. */
+    if(window.HKMapUI){
+      mapCtls = HKMapUI.addControls(map, el.map, {
+        liveTitle: 'Back to the delivery truck',
+        onLive: function(){
+          followTruck = true;
+          if(mapCtls) mapCtls.setLiveOn(true);
+          if(lastTruckPos){
+            lastFollowPos = { lat: lastTruckPos.lat, lng: lastTruckPos.lng };
+            var lz = Math.max(map.gl.getZoom(), 14); map.hkUserZoom = lz; map.hkGestureUntil = 0;
+            map.hkEaseCamera({ lat: lastTruckPos.lat, lng: lastTruckPos.lng,
+              zoom: lz, duration: 700, forceZoom: true, force: true,
+              bearing: (truckHeading == null ? map.hkBearing() : truckHeading), paddingTop: Math.round(((map.gl && map.gl.getContainer && map.gl.getContainer().clientHeight) || 600) * 0.44) }); /* explicit live-button tap, v9.1 lower-third */
+          }
+        }
+      });
+      mapCtls.setLiveOn(followTruck);
+    }
+    if(window.HKTraffic) window.__hkTrafficHandle = HKTraffic.attach(map, el.map, { autoOpen: true, getCustomerEta: function(){ return customerEtaMins; }, getLive: function(){ return lastTruckPos ? { lat:lastTruckPos.lat, lng:lastTruckPos.lng, heading:truckHeading, speed:(lastNode&&lastNode.speedKmh), van:{photo:(lastNode&&lastNode.photo)||'',car:(lastNode&&lastNode.carNumber)||''} } : null; /* v10.9 customer jam van photo */ } });
+    var hkResumeTimer = null;
+    map.hkOnGesture = function(evName){
+      /* ANY hand drag/pinch/rotate/pitch: follow OFF until the
+         blue Live button is tapped. GPS never recenters. */
+      if(hkResumeTimer){ clearTimeout(hkResumeTimer); hkResumeTimer = null; }
+      if(followTruck){ followTruck = false; lastManualAt = Date.now(); if(mapCtls) mapCtls.setLiveOn(false); }
+    };
+    map.hkOnGestureEnd = function(evName){
+      /* v8.1: hand pause is brief; render() resumes follow at edge */
+      lastManualAt = Date.now();
+    };
+    map.hkOnRotate = function(b){
+      if(mapCtls) mapCtls.setBearing(b);
+      applyTruckFacing();
+    };
+  }
+  function driverIcon(hasDest, node){
+    /* v10.3: van always (customer + personal), never a dot. */
+    if(true){
+      /* v2.0: top-down truck badge; the glyph rotates to the
+         travel direction (front faces along the road). */
+      var html = window.HKMapUI ? HKMapUI.truckIconHtml('', node && node.photo, node && node.carNumber)
+        : '<div class="driver-car">🚚</div>';
+      return L.divIcon({ className: '', html: html, iconSize: [88, 88], iconAnchor: [44, 44] });
+    }
+    return L.divIcon({ className: '', html: '<div class="driver-dot"></div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+  }
+  function stopIcon(){
+    return L.divIcon({ className: '', html: '<div class="stop-pin">📍</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+  }
+  function maybeRoad(pos, lang){
+    if(lastRoadPos && distM(pos, lastRoadPos) <= 150) return;
+    lastRoadPos = { lat: pos.lat, lng: pos.lng };
+    if(typeof fetch !== 'function') return;
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + pos.lat +
+      '&lon=' + pos.lng + '&zoom=17&addressdetails=1&accept-language=' + encodeURIComponent(lang);
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var road = (j && j.address && (j.address.road || j.address.pedestrian || j.address.suburb)) ||
+          (j && j.display_name ? String(j.display_name).split(',')[0] : '');
+        if(road) el.road.textContent = '📍 ' + road;
+      })
+      .catch(function(){ /* road name is a bonus — omit silently */ });
+  }
+
+  /* Route line (food-delivery style): the DRIVING route from the
+     driver to the destination, via the free OSRM demo server. The
+     route is re-fetched ONLY when the driver has moved >100 m from
+     the position the current route was drawn for, or the
+     destination changes — the 3 s poll never hammers OSRM. If OSRM
+     fails or answers nonsense, a straight dashed line is drawn
+     instead: the customer always sees a line. The same refresh also
+     updates the driver's CURRENT road line (from the reverse
+     geocode's road field only) and the "coming via" line (the
+     longest named step of the OSRM route, when it has one). */
+  function destKeyOf(p){ return p.lat.toFixed(6) + ',' + p.lng.toFixed(6); }
+  function setRouteLine(latlngs, dashed){
+    if(!map || typeof L === 'undefined') return;
+    routeCoords = latlngs.map(function(p){ return [p[0], p[1]]; });
+    if(routeLine){ try{ map.removeLayer(routeLine); }catch(e){} routeLine = null; }
+    routeLine = L.polyline(latlngs, dashed
+      ? { color: '#1a73e8', weight: 6, opacity: 0.9 } /* v10.25 slightly thicker */
+      : { color: '#1a73e8', weight: 6, opacity: 1 } /* v10.25 slightly thicker blue */).addTo(map);
+    if(lastTruckPos) anchorRouteTo(lastTruckPos);
+    /* Same delivery line inside the Google traffic map. */
+    if(window.__hkTrafficHandle && window.__hkTrafficHandle.setRoute){
+      var endPt = latlngs[latlngs.length - 1];
+      window.__hkTrafficHandle.setRoute(
+        latlngs.map(function(q){ return { lat: q[0], lng: q[1] }; }),
+        endPt ? [{ lat: endPt[0], lng: endPt[1], n: 1 }] : [],
+        { fallback: !!dashed, color: '#1a73e8' });
+    }
+  }
+  /* v2.0: the blue line is re-anchored to the truck on every
+     glide frame / poll — geometry behind him is trimmed and the
+     line starts exactly where the truck is, never trailing from
+     where the route was fetched (the v1.9 driver-app fix, now on
+     the customer side too). */
+  var _anchorAt = 0, _anchorPos = null;
+  function anchorRouteTo(pos){
+    if(!routeLine || !routeCoords || routeCoords.length < 2 || !pos) return;
+    if(_anchorPos && Date.now() - _anchorAt < 400 && distM(pos, _anchorPos) < 8) return; /* v10.5 no full line rebuild every frame */
+    _anchorAt = Date.now(); _anchorPos = { lat: pos.lat, lng: pos.lng };
+    var pts = routeCoords;
+    var i = 0;
+    while(i < pts.length - 2 &&
+          distM(pos, { lat: pts[i + 1][0], lng: pts[i + 1][1] }) <
+          distM(pos, { lat: pts[i][0], lng: pts[i][1] })) i++;
+    var out = [[pos.lat, pos.lng]];
+    for(var j = i + 1; j < pts.length; j++) out.push(pts[j]);
+    if(out.length < 2) out.push(pts[pts.length - 1]);
+    try{ routeLine.setLatLngs(out); }catch(e){}
+  }
+  function clearRoute(){
+    routeSeq++;
+    if(routeLine && map){ try{ map.removeLayer(routeLine); }catch(e){} }
+    routeLine = null; routeAnchor = null; routeDestKey = null; routeCoords = null;
+    if(window.__hkTrafficHandle && window.__hkTrafficHandle.setRoute)
+      window.__hkTrafficHandle.setRoute([], [], { clear: true }); /* v10.54 delivery ended: explicit erase */
+    el.curRoad.textContent = ''; el.via.textContent = '';
+  }
+  function viaRoadOf(j){
+    try{
+      var steps = (j.routes[0].legs && j.routes[0].legs[0] && j.routes[0].legs[0].steps) || [];
+      var best = '', bestD = -1;
+      for(var i = 0; i < steps.length; i++){
+        var nm = (steps[i] && steps[i].name) ? String(steps[i].name).trim() : '';
+        var d = (steps[i] && typeof steps[i].distance === 'number') ? steps[i].distance : 0;
+        if(nm && d > bestD){ best = nm; bestD = d; }
+      }
+      return best;
+    }catch(e){ return ''; }
+  }
+  function safeFetch(url, opts){
+    if(typeof fetch !== 'function') return null;
+    try{
+      var p = opts ? fetch(url, opts) : fetch(url);
+      return (p && typeof p.then === 'function') ? p : null;
+    }catch(e){ return null; }
+  }
+  function refreshRoute(dPos, dest, S, lang){
+    var seq = ++routeSeq;
+    routeAnchor = { lat: dPos.lat, lng: dPos.lng };
+    routeDestKey = destKeyOf(dest);
+    /* Current road — the reverse geocode's road field specifically;
+       the area line above (maybeRoad) keeps its own behaviour. */
+    var rp = safeFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + dPos.lat +
+      '&lon=' + dPos.lng + '&zoom=17&addressdetails=1&accept-language=' + encodeURIComponent(lang),
+      { headers: { 'Accept': 'application/json' } });
+    if(rp){
+      rp.then(function(r){ return r.json(); })
+        .then(function(j){
+          if(seq !== routeSeq) return;
+          var road = (j && j.address && j.address.road) ? String(j.address.road) : '';
+          el.curRoad.textContent = road ? fmtT(S.curRoad, { road: road }) : '';
+        })
+        .catch(function(){ /* current road is a bonus — omit silently */ });
+    }
+    var op = safeFetch('https://router.project-osrm.org/route/v1/driving/' +
+      dPos.lng + ',' + dPos.lat + ';' + dest.lng + ',' + dest.lat +
+      '?overview=full&geometries=geojson&steps=true');
+    if(!op){
+      setRouteLine([[dPos.lat, dPos.lng], [dest.lat, dest.lng]], true);
+      el.via.textContent = '';
+      return;
+    }
+    op.then(function(r){ return r.json(); })
+      .then(function(j){
+        if(seq !== routeSeq) return;
+        var coords = (j && j.code === 'Ok' && j.routes && j.routes[0] && j.routes[0].geometry &&
+          j.routes[0].geometry.coordinates) || null;
+        if(coords && coords.length > 1){
+          var pts = [];
+          for(var i = 0; i < coords.length; i++) pts.push([coords[i][1], coords[i][0]]);
+          setRouteLine(pts, false);
+          var via = viaRoadOf(j);
+          el.via.textContent = via ? fmtT(S.viaRoad, { road: via }) : '';
+        } else {
+          setRouteLine([[dPos.lat, dPos.lng], [dest.lat, dest.lng]], true);
+          el.via.textContent = '';
+        }
+      })
+      .catch(function(){
+        if(seq !== routeSeq) return;
+        setRouteLine([[dPos.lat, dPos.lng], [dest.lat, dest.lng]], true);
+        el.via.textContent = '';
+      });
+  }
+  function maybeRoute(dPos, dest, S, lang){
+    if(routeAnchor && routeDestKey === destKeyOf(dest) && distM(dPos, routeAnchor) <= 100) return;
+    refreshRoute(dPos, dest, S, lang);
+  }
+
+  /* v4.2 KEEP SCREEN ON: the customer watches the van come —
+     the phone must not dim/lock mid-delivery. Screen Wake Lock
+     API while the delivery is live (released when done/ended/
+     live-off, so we never drain a battery for a finished link).
+     The browser auto-releases the lock when the tab is hidden,
+     so re-acquire on visibilitychange back to visible; also
+     retry on the customer's first tap (some browsers only grant
+     it after a user gesture). Unsupported browsers (old Safari)
+     simply keep the old behaviour — no error, no fake claim. */
+  var hkWakeWant = false, hkWakeLock = null, hkWakePending = false, hkWakeLastTry = 0;
+  function hkWakeAcquire(){
+    if(!hkWakeWant || hkWakeLock || hkWakePending) return;
+    if(typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if(!(typeof navigator !== 'undefined' && navigator.wakeLock &&
+         typeof navigator.wakeLock.request === 'function')) return;
+    hkWakePending = true; hkWakeLastTry = Date.now();
+    try{
+      navigator.wakeLock.request('screen').then(function(lock){
+        hkWakePending = false;
+        if(!hkWakeWant){ try{ lock.release(); }catch(e){} return; }
+        hkWakeLock = lock;
+        try{
+          lock.addEventListener('release', function(){
+            if(hkWakeLock === lock) hkWakeLock = null;
+            hkWakeAcquire(); /* re-grab if still live + visible */
+          });
+        }catch(e){}
+      }).catch(function(){ hkWakePending = false; /* denied: retry on tap/visible */ });
+    }catch(e){ hkWakePending = false; }
+  }
+  function hkWakeUpdate(want){
+    var was = hkWakeWant;
+    hkWakeWant = !!want;
+    if(hkWakeWant){
+      /* Acquire on becoming live; if denied/released, retry at
+         most every 10s from the poll render — never spam. */
+      if(!was || (!hkWakeLock && Date.now() - hkWakeLastTry > 10000)) hkWakeAcquire();
+      return;
+    }
+    if(hkWakeLock){ try{ hkWakeLock.release(); }catch(e){} hkWakeLock = null; }
+  }
+  if(typeof document !== 'undefined' && document.addEventListener){
+    document.addEventListener('visibilitychange', function(){
+      if(document.visibilityState === 'visible') hkWakeAcquire();
+    });
+    /* Gesture fallback: if the first request was denied for lack
+       of interaction, the customer's next tap re-tries. */
+    document.addEventListener('pointerdown', hkWakeAcquire, { passive: true });
+    document.addEventListener('touchstart', hkWakeAcquire, { passive: true });
+  }
+
+  function render(node){
+    lastNode = node;
+    var lang = pickLang(node);
+    lastLang = lang;
+    markLangBtns(lang);
+    var S = STR[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+    var state = classify(node);
+    /* Screen on only while a delivery is actually live. */
+    hkWakeUpdate(state === 'live' && !(node && node.liveOff === true));
+    if(state === 'off'){
+      el.title.textContent = S.offTitle;
+      el.title.className = '';
+      el.status.textContent = S.offText;
+      el.sub.textContent = ''; el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; el.road.textContent = '';
+      el.map.style.display = 'none';
+      hideContactChat();
+      hideFeedback();
+      clearRoute();
+      return;
+    }
+    if(state === 'done' || state === 'ended'){
+      /* v1.6: delivered and ended-early are different truths —
+         an ended link (driver ended the run, stop removed,
+         orphaned link) must never claim "delivered", and a
+         delivered node never falls back to a live truck. */
+      el.title.textContent = (state === 'ended') ? S.endedTitle : S.doneTitle;
+      el.title.className = 'big-done';
+      el.status.textContent = (state === 'ended')
+        ? S.endedText
+        : (node.stopName ? fmtT(S.stopLine, { name: node.stopName }) : '');
+      /* v1.7: delivered shows WHEN (customer asked); ended never
+         claims a delivery time. */
+      el.sub.textContent = (state === 'done') ? deliveredAtLine(node, S, lang) : '';
+      el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; el.road.textContent = '';
+      el.map.style.display = 'none';
+      /* The terminal node replaced the live one (chat included) —
+         the conversation is over, so both blocks close with it. */
+      hideContactChat();
+      /* v2.3: star feedback only after a REAL delivery — an ended
+         link never asks for a rating. */
+      if(state === 'done') updateFeedback(node, S); else hideFeedback();
+      clearRoute();
+      return;
+    }
+    /* live */
+    hideFeedback();
+    el.title.className = '';
+    el.chat.style.display = '';
+    el.chatTitle.textContent = S.chatTitle;
+    el.chatInput.placeholder = S.chatPh;
+    el.chatSend.textContent = S.chatSend;
+    renderContact(node, S);
+    renderSpeed(node);
+    renderChat(node, S, lang);
+    var isDel = node.kind === 'delivery';
+    var dLat = isDel ? node.driverLat : node.lat, dLng = isDel ? node.driverLng : node.lng;
+    el.title.textContent = isDel ? S.delTitle : fmtT(S.meTitle, { name: node.name || 'JD Smart Delivery' });
+    var ms = moveState(node);
+    if(ms === 'liveoff'){
+      el.status.textContent = S.liveOff || S.stopped;
+    } else if(ms === 'stale'){
+      var ageM = nodeAgeMs(node);
+      el.status.textContent = fmtT(S.stale, { m: Math.max(1, Math.round((ageM || 0) / 60000)) });
+    } else {
+      el.status.textContent = (ms === 'moving') ? S.moving : S.stopped;
+    }
+    if(isDel){
+      el.sub.textContent = (typeof node.ahead === 'number')
+        ? (node.ahead === 0 ? S.youNext : fmtT(S.ahead, { n: node.ahead }))
+        : '';
+      /* v4.6: live distance + live ETA, recomputed on every poll
+         from the node's fresh driver position — the customer watches
+         the remaining distance shrink as the driver approaches. */
+      var dMeters = null;
+      if(typeof dLat === 'number' && typeof dLng === 'number' &&
+         typeof node.stopLat === 'number' && typeof node.stopLng === 'number'){
+        dMeters = distM({ lat: dLat, lng: dLng }, { lat: node.stopLat, lng: node.stopLng });
+      }
+      el.dist.textContent = (dMeters != null) ? fmtT(S.distLine, { d: fmtDist(dMeters) }) : '';
+      var etaLive = (ms === 'stale' || ms === 'liveoff') ? null : liveEtaMins(node, dMeters);
+      customerEtaMins = etaLive;
+      el.eta.textContent = (etaLive != null) ? fmtEta(S, etaLive) : '';
+      el.left.textContent = '';
+    } else if(typeof node.nextLat === 'number' && typeof node.nextLng === 'number' &&
+              typeof dLat === 'number' && typeof dLng === 'number'){
+      /* v4.7: personal link DURING a run — the node also carries
+         the next stop, so the same delivery picture as a customer
+         link appears under the status line: next stop, live
+         distance to it, live ETA (the node's plan field here is
+         etaMin, not etaMins — liveEtaMins gets it under its usual
+         name), and how many deliveries are left in the run, the
+         next one included (meLeft says so, in every language). */
+      el.sub.textContent = node.nextName ? fmtT(S.meNext, { name: node.nextName }) : '';
+      var mMeters = distM({ lat: dLat, lng: dLng }, { lat: node.nextLat, lng: node.nextLng });
+      el.dist.textContent = fmtT(S.distLine, { d: fmtDist(mMeters) });
+      var mEta = liveEtaMins({
+        speedKmh: node.speedKmh,
+        etaMins: (typeof node.etaMins === 'number') ? node.etaMins : node.etaMin
+      }, mMeters);
+      customerEtaMins = (ms !== 'stale' && ms !== 'liveoff') ? mEta : null;
+      el.eta.textContent = (ms !== 'stale' && ms !== 'liveoff' && mEta != null) ? fmtEta(S, mEta) : '';
+      el.left.textContent = (typeof node.remaining === 'number') ? fmtT(S.meLeft, { n: node.remaining }) : '';
+    } else { customerEtaMins = null; el.sub.textContent = ''; el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; }
+    if(typeof dLat !== 'number' || typeof dLng !== 'number'){ el.map.style.display = 'none'; return; }
+    ensureMap();
+    if(!map) return;
+    el.map.style.display = 'block';
+    var dPos = { lat: dLat, lng: dLng };
+    var destPos = null;
+    if(isDel && typeof node.stopLat === 'number' && typeof node.stopLng === 'number') destPos = { lat: node.stopLat, lng: node.stopLng };
+    else if(!isDel && typeof node.nextLat === 'number' && typeof node.nextLng === 'number') destPos = { lat: node.nextLat, lng: node.nextLng };
+    var wantCar = true; /* v10.3 van always */
+    var iconSig = (wantCar ? 'car' : 'dot') + '|' + (node.photo || '') + '|' + (node.carNumber || '');
+    if(!driverMk){ driverMk = L.marker([dLat, dLng], { icon: driverIcon(wantCar, node) }).addTo(map); driverMkCar = wantCar; driverMkSig = iconSig; }
+    else {
+      glideDriverTo(dPos);
+      if(iconSig !== driverMkSig){
+        driverMkCar = wantCar; driverMkSig = iconSig;
+        try{ driverMk.setIcon(driverIcon(wantCar, node)); }catch(e){}
+        applyTruckFacing();
+      }
+    }
+    if(isDel && typeof node.stopLat === 'number' && typeof node.stopLng === 'number'){
+      if(!stopMk){ stopMk = L.marker([node.stopLat, node.stopLng], { icon: stopIcon() }).addTo(map); }
+      else stopMk.setLatLng([node.stopLat, node.stopLng]);
+    }
+    updateHeading(node, dPos);
+    if(!mapFitted){
+      mapFitted = true;
+      lastFollowPos = { lat: dLat, lng: dLng };
+      if(destPos){
+        try{ map.fitBounds([[dLat, dLng], [destPos.lat, destPos.lng]], { padding: [40, 40] }); }
+        catch(e){ map.setView([dLat, dLng], 14); }
+      } else map.setView([dLat, dLng], 15);
+    } else if(!followTruck && lastManualAt && map.gl && (Date.now() - lastManualAt > 4000 || (Date.now() - lastManualAt > 1000 && (function(){ try{ var _pt=map.gl.project([dLng,dLat]); var _c=map.gl.getContainer(); return _pt.x<_c.clientWidth*0.15||_pt.x>_c.clientWidth*0.85||_pt.y<_c.clientHeight*0.15||_pt.y>_c.clientHeight*0.85; }catch(e){ return false; } })()))){ /* v10.3 edge resume: van never disappears */
+      /* v8.2: resume 4s after hand release, edge or not */
+      { followTruck=true; lastManualAt=0; map.hkFollowOff=false; map.hkGestureUntil=0; map.hkGestureActive=false; map.hkGestureTypes={};
+        if(mapCtls) mapCtls.setLiveOn(true);
+        lastFollowPos={lat:dLat,lng:dLng};
+        map.hkEaseCamera({lat:dLat,lng:dLng,duration:700,linear:true,force:true,bearing:(truckHeading==null?map.hkBearing():truckHeading),paddingTop:Math.round(((map.gl && map.gl.getContainer && map.gl.getContainer().clientHeight) || 600) * 0.44)}); } /* v9.1 lower-third */
+    }
+    if(mapFitted && followTruck){ /* v10.3 always behind van, even stationary */
+      /* v9.1 Google nav: heading-up, van lower-third nose-up,
+         map slides down/behind like the jam map. */
+      lastFollowPos = { lat: dLat, lng: dLng };
+      map.hkEaseCamera({ lat: dLat, lng: dLng, duration: 700, linear: true,
+        bearing: (truckHeading == null ? map.hkBearing() : truckHeading), paddingTop: Math.round(((map.gl && map.gl.getContainer && map.gl.getContainer().clientHeight) || 600) * 0.44) });
+    }
+    anchorRouteTo(dPos);
+    if(destPos) maybeRoute(dPos, destPos, S, lang); else clearRoute();
+    maybeRoad(dPos, lang);
+  }
+
+  var id = null;
+  try{ id = new URLSearchParams(window.location.search).get('id'); }catch(e){ id = null; }
+  /* v10.14: customer number the driver sent this link to, hidden
+     in &c= by the driver app. Feedback carries it automatically;
+     the customer never types a number. A forwarded link opened on
+     another phone still reports this ORIGINAL number. */
+  var fbCustNum = '';
+  try{
+    var _c = new URLSearchParams(window.location.search).get('c') || '';
+    var _d = String(_c).replace(/[^0-9]/g, '');
+    if(_d.length >= 7 && _d.length <= 15) fbCustNum = '+' + _d;
+  }catch(e){ fbCustNum = ''; }
+
+  /* v1.2: the customer writes into the same thread the driver (and
+     the office) read — POST creates a push-keyed message under
+     live/<id>/chat. Capped at 500 chars, matching the app side. */
+  function sendChat(){
+    if(!id || typeof fetch !== 'function') return Promise.resolve();
+    var text = (el.chatInput.value || '').slice(0, 500).trim();
+    if(!text || el.chatInput._hkSending) return Promise.resolve();
+    el.chatInput._hkSending = true; el.chatInput.value = '';
+    return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '/chat.json', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: 'customer', text: text, ts: Date.now(), lang: pickLang(lastNode) })
+     }).then(function(){ el.chatInput._hkSending = false; return poll(); }).catch(function(){ el.chatInput._hkSending = false; if(!el.chatInput.value) el.chatInput.value = text; });
+  }
+  el.chatSend.addEventListener('click', sendChat);
+  el.chatInput.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); sendChat(); } });
+
+  function poll(){
+    if(!id){ render(null); return Promise.resolve(); }
+    if(typeof fetch !== 'function'){ render(null); return Promise.resolve(); }
+    /* This page only ever fetches its OWN id — no other customer's
+       node is ever requested or shown. */
+    return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '.json')
+      .then(function(r){ return r.json(); })
+      .then(function(node){ render(node); })
+      .catch(function(){ /* network hiccup: keep showing the last state */ });
+  }
+
+  window.HKViewer = { classify: classify, moveState: moveState, nodeAgeMs: nodeAgeMs, staleMs: STALE_MS, strings: STR, render: render, pollNow: poll, fmtT: fmtT, pickLang: pickLang, distM: distM, fmtDist: fmtDist, liveEtaMins: liveEtaMins, fmtEta: fmtEta, deliveredAtLine: deliveredAtLine, waNumber: waNumber, sendChat: sendChat, submitFeedback: submitFeedback,
+    feedbackState: function(){ return { stars: fbStars, driverId: fbDriverId, submitted: fbSubmitted }; }, hasRoute: function(){ return !!routeLine; }, driverCar: function(){ return !!driverMkCar; },
+    setLang: setViewerLang, lang: function(){ return lastLang; }, trDetect: hkTrDetect, trMsgLang: hkTrMsgLang, pollMs: POLL_MS, glideMs: GLIDE_MS,
+    wakeLockState: function(){ return { want: hkWakeWant, held: !!hkWakeLock }; },
+    heading: function(){ return truckHeading; },
+    following: function(){ return followTruck; },
+    truckRotation: function(){ return driverMk ? driverMk.rotation : null; },
+    driverLatLng: function(){ if(!driverMk) return null; var c = driverMk.getLatLng(); return c ? { lat: c.lat, lng: c.lng } : null; } };
+  poll();
+  setInterval(poll, POLL_MS);
+})();
+</script>
+</body>
+</html>

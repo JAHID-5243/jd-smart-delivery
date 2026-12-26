@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>JD Smart Delivery — Live Traffic</title>
+  <style>
+    html,body,#trafficMap{height:100%;margin:0;touch-action:none;overscroll-behavior:none}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#e8e4e6}
+    #trafficMap{position:relative}
+  </style>
+</head>
+<body>
+  <div id="trafficMap" aria-label="Google live traffic map"></div>
+  <script src="../jd-traffic.js?v=146"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (q.get('places') === '1') {
+        /* v10.0 search-only service for the driver app base map:
+           no map load, just Google Places name -> address. */
+        window.addEventListener('message', function (e) {
+          var d = e.data || {};
+          if (d.type !== 'hk-places-search') return;
+          HKTraffic.placesSearch(String(d.q || ''), d.bias || null)
+            .then(function (res) {
+              e.source.postMessage({ type: 'hk-places-result', id: d.id, res: res }, '*');
+            });
+        });
+        return;
+      }
+      HKTraffic.standalone(document.getElementById('trafficMap'), {
+        lat: q.get('lat'),
+        lng: q.get('lng'),
+        zoom: q.get('zoom'),
+        heading: q.get('heading'),
+        real: q.get('real') === '1'
+      });
+    })();
+  </script>
+</body>
+</html>
