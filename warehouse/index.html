@@ -1870,6 +1870,7 @@
     document.body.appendChild(ov); yes.focus();
   }
   function removePerson(p){
+    if(IS_WAREHOUSE) return; /* warehouse cannot delete drivers */
     if(!signedIn || !idToken) return;
     var label = p.name || p.id;
     hkConfirmRemove(label, function(){
@@ -2156,6 +2157,7 @@
   var fbSig = null;
   function renderFeedback(people){
     var box = document.getElementById('feedbackBox');
+    if(IS_WAREHOUSE){ if(box) box.style.display='none'; return; }
     if(!box) return;
     var all = [];
     (people || []).forEach(function(p){ all = all.concat(feedbackList(p)); });
@@ -2488,7 +2490,8 @@
     if(!signedIn || !idToken || typeof fetch !== 'function') return Promise.resolve();
     return fetch(HK_FIREBASE_BASE + '/fleet.json?auth=' + encodeURIComponent(idToken))
       .then(function(r){
-        if(r.status === 401){ expireSession(); return null; }
+        if(r.status === 401 || r.status === 403){ expireSession(); return null; }
+        if(!r.ok) throw new Error('http '+r.status);
         return r.json();
       })
       .then(function(obj){
