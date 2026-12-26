@@ -749,11 +749,11 @@
         if(lp){resBox.style.display='none';try{input.blur();}catch(e){}
           onPlace(lp.lat,lp.lng,lp.name);return;}
         if(window.parent&&window.parent!==window){
-          showMsg('Opening this link in HK…');
+          showMsg('Opening this link in JD…');
           try{window.parent.postMessage({type:'hk-map-link',url:q},'*');}catch(e){}
           return;
         }
-        showMsg('Paste this link in the HK app search — the pin falls there.');
+        showMsg('Paste this link in the JD app search — the pin falls there.');
         return;
       }
       var my=++seq;

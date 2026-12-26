@@ -8,7 +8,7 @@
 <meta property="og:description" content="Your delivery is coming — see live where the driver is." />
 <meta property="og:type" content="website" />
 <meta name="description" content="JD Smart Delivery — Smart Delivery Services. Your delivery is coming — see live where the driver is." />
-<link rel="stylesheet" href="maplibre-gl.css" />
+<link rel="stylesheet" href="../maplibre-gl.css" />
 <style>
   /* v2.0: same Google-Maps-like map on all three surfaces
      (driver app, customer viewer, GM panel) — MapLibre GL bundled
@@ -164,7 +164,7 @@
      is fetched until the GM has signed in. -->
 <section id="loginView">
   <form class="login-card" id="loginForm">
-    <img src="logo.png" alt="JD Smart Delivery" />
+    <img src="../logo.png" alt="JD Smart Delivery" />
     <h2>JD Smart Delivery<br><span style="font-size:.8em;">Smart Delivery Services</span></h2>
     <div class="lang-bar" id="loginLangBar">
       <button type="button" class="lang-btn" data-plang="en">English</button>
@@ -187,7 +187,7 @@
 <!-- Signed-in view: the fleet itself. -->
 <div id="appView" style="display:none">
   <header>
-    <img class="hdr-logo" src="logo.png" alt="JD Smart Delivery" />
+    <img class="hdr-logo" src="../logo.png" alt="JD Smart Delivery" />
     <h1>🚚 JD Smart Delivery<br><span style="font-size:.78em;font-weight:700;">Smart Delivery Services</span></h1>
     <div id="connCount">Connected now: 0</div>
     <div id="fleetPins">Pins today: 0</div>
@@ -218,7 +218,7 @@
   <div id="feedbackBox"></div>
 </div>
 
-<script src="maplibre-gl.js"></script>
+<script src="../maplibre-gl.js"></script>
 <script src="../jd-traffic.js?v=146"></script>
 <script>
   /* v2.0 MAP ENGINE (viewer + panel): MapLibre GL bundled locally
@@ -1892,7 +1892,7 @@
      so the threads need no extra auth; the fleet itself stays
      behind the GM login. The office can also REPLY: a send writes
      {from:'gm', ...} into the same thread, where the customer sees
-     it as "Hongkong Cosmetics (Office)" and the driver as "Office".
+     it as "JD Smart Delivery (Office)" and the driver as "Office".
      Threads refresh on the same cycle as the fleet poll. Message
      text always renders through textContent — never innerHTML. */
   /* v2.6: chat auto-translate (MyMemory free API, no key, CORS ok).
