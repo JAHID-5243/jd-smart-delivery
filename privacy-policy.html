@@ -14,10 +14,11 @@
 <strong>Last updated:</strong> 26 December 2026</p>
 
 <h2>What this app is</h2>
-<p>JD Smart Delivery System helps delivery companies manage drivers,
-orders and customer deliveries. Drivers use the app during delivery
+<p>JD Smart Delivery System helps delivery companies manage drivers
+and customer deliveries. Drivers use the app during delivery
 duty. Customers open a private link to follow their own delivery.
-Company managers use a panel to see drivers and orders.</p>
+Company managers and warehouse staff use a panel to see drivers
+live. The panel has no orders feature.</p>
 
 <h2>Data we collect</h2>
 <ul>
@@ -84,14 +85,20 @@ marketing.</p>
 <ul>
 <li><strong>Firebase (Google)</strong> hosts the database and panel
 sign-in.</li>
-<li><strong>Google Maps</strong> provides the traffic map, place
-search and route / traffic times. Map requests include the map area
-being viewed.</li>
+<li><strong>Google Maps / Google Places</strong> provides the
+traffic map, place search and route / traffic times. Map requests
+include the map area being viewed. When you type in the place
+search box, the exact search text you typed (for example a shop
+name) is sent to Google Places to find that place, together with
+an approximate area to search near.</li>
 <li><strong>OpenStreetMap services</strong> (map tiles, Nominatim,
 OSRM, Photon, Overpass), <strong>Esri</strong>, <strong>OpenTopoMap</strong>
 and <strong>OpenFreeMap</strong> provide map tiles, road names, place
 search and route lines. Route requests include the driver and
-destination coordinates.</li>
+destination coordinates. The same place-search text you typed is
+also sent to Photon, Nominatim and Overpass, with the map area,
+so they can return matching places. Do not type passwords or
+other secrets into the search box.</li>
 <li><strong>MyMemory</strong> translates chat messages when the
 reader's language is different. The message text is sent to that
 translation service, so do not put passwords or other secrets in
@@ -99,6 +106,32 @@ chat.</li>
 </ul>
 <p>A manager's own location marker on the panel map is shown in the
 manager's browser only; it is not stored in the company database.</p>
+
+<h2>Storage in your browser (web pages)</h2>
+<p>The customer link and the company / warehouse panels save some
+data in your browser's local storage on that device. It is not
+sent to the developer, and it has no automatic expiry date: it
+stays until you clear the browser's site data (or, for the items
+marked below, until panel sign-out). It includes:</p>
+<ul>
+<li>Your chosen language and map type / buildings preference.</li>
+<li>On the customer link: the feedback face, name and comment you
+submitted, so reopening the link in the same browser shows it as
+already sent, and cached translations of chat messages (the
+translated text only), so they are not translated again.</li>
+<li>Recent places you picked from search (name and coordinates,
+up to 8) and a cached copy of shared customer places, so search
+works faster.</li>
+<li>A daily counter of place searches on that device (used to
+stay inside the free search quota).</li>
+<li>On the panel: each driver's last known place (so an offline
+driver still shows as a grey van there) and cached translations
+of chat messages. Both are deleted from the browser when you
+sign out of the panel.</li>
+</ul>
+<p>Anyone who can use that browser profile on that device can see
+this stored data, so sign out of the panel and clear site data
+on a shared computer.</p>
 
 <h2>How long data is kept</h2>
 <p>Live location is replaced continuously while the driver is on
@@ -111,8 +144,12 @@ no automatic deletion date.</p>
 <h2>Your choices and deletion</h2>
 <p>A driver can stop sharing with Live OFF in the app, and can
 remove location permission in Android Settings at any time
-(tracking will then stop). To request deletion of account or
-delivery data, use the <a href="delete-account.html">account and
+(tracking will then stop). A driver can delete his account in
+the app: More page &gt; "Delete my account", confirmed twice;
+this deletes his profile, saved pins, delivery list and live
+location from the phone and the company panel and stops
+tracking. To request deletion of account or
+delivery data another way, use the <a href="delete-account.html">account and
 data deletion page</a>, or contact the developer at
 Jahid5243@gmail.com or WhatsApp +971 54 744 3655. We will delete the requested data unless
 the company must keep it for legal or accounting reasons.</p>

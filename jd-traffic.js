@@ -54,6 +54,7 @@
       trafficUnavailable:'تعذّر تحميل حركة مرور Google. خريطة التوصيل المباشرة تعمل.',
       trafficFail:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.' }
   };
+  function hkSetLang(l){ TT_LANG = (l === 'ar') ? 'ar' : 'en'; }
   function tt(k, vals){ var v = (TT[TT_LANG] && TT[TT_LANG][k]) || TT.en[k] || k;
     if (vals) for (var x in vals) v = v.split('{' + x + '}').join(vals[x] == null ? '' : vals[x]);
     return v; }
@@ -301,8 +302,8 @@
       }
     } catch (e) {}
     /* v10.7 data: traffic refresh 5-min, visible only; hidden = layer off */
-    setInterval(function(){ try{ if(document.hidden||!state.trafficOn) return; traffic.setMap(null); traffic.setMap(gmap); }catch(e){} }, 300000);
-    document.addEventListener('visibilitychange',function(){ try{ traffic.setMap(document.hidden?null:(state.trafficOn?gmap:null)); }catch(e){} });
+    setInterval(function(){ try{ if(document.hidden||!state.trafficOn||state.visible===false) return; traffic.setMap(null); traffic.setMap(gmap); }catch(e){} }, 300000);
+    document.addEventListener('visibilitychange',function(){ try{ traffic.setMap((document.hidden||state.visible===false)?null:(state.trafficOn?gmap:null)); }catch(e){} });
     return state;
   }
 
@@ -369,7 +370,7 @@
       setPositionExact:function(p,h){if(p&&isFinite(p.lat)&&isFinite(p.lng)){cur={lat:p.lat,lng:p.lng};target={lat:p.lat,lng:p.lng};
         if(h!=null&&isFinite(Number(h))){curH=normalizeHeading(h);targetH=curH;} lastT=0;overlay.draw();}},
       setHeading:function(h){if(h!=null&&isFinite(Number(h))){targetH=normalizeHeading(h);kick();}},
-      setVan:function(van){if(!van)return;var sig=JSON.stringify([van.src?'1':'',van.photo?'1':'',van.car||'',van.name||'',van.mark||'',van.offline?1:0,(van.src||'').length,(van.photo||'').length]);
+      setVan:function(van){if(!van)return;var sig=JSON.stringify([van.src||'',van.photo||'',van.car||'',van.name||'',van.mark||'',van.offline?1:0]); /* full photo: same-length new photo must still replace */
         if(sig===vanSig)return;vanSig=sig;rot.innerHTML=vanHtml(van);overlay.draw();},
       redraw:function(){overlay.draw();},
       remove:function(){try{overlay.setMap(null);}catch(e){} if(el.parentNode)el.parentNode.removeChild(el);}
@@ -388,7 +389,7 @@
       if(Math.abs(target-shown)<0.4)shown=target;
       el.textContent=Math.round(shown)+' km/h';
       if(shown!==target)raf=requestAnimationFrame(step);else lastT=0;}
-    return {set:function(kmh){if(kmh==null||!isFinite(Number(kmh)))return;target=Math.min(160,Math.max(0,Number(kmh)));if(target<3){target=0;shown=0;el.textContent='0 km/h';} /* v8.0 sane speed */
+    return {set:function(kmh){if(kmh==null||!isFinite(Number(kmh))){target=0;shown=0;el.textContent='';el.style.display='none';return;}el.style.display='';target=Math.min(160,Math.max(0,Number(kmh)));if(target<3){target=0;shown=0;el.textContent='0 km/h';} /* v8.0 sane speed */
       if(!raf)raf=requestAnimationFrame(step);},el:el};
   }
 
@@ -442,8 +443,9 @@
     fetch('https://hk-cosmetics-live-default-rtdb.firebaseio.com/live/jd-shared-places-v1.json',
       { signal: (typeof AbortSignal!=='undefined' && AbortSignal.timeout) ? AbortSignal.timeout(10000) : undefined })
       .then(function(r){return r.ok?r.json():null;})
-      .then(function(j){ var list=[];
-        if(j&&typeof j==='object') Object.keys(j).forEach(function(k){var o=j[k];
+      .then(function(j){ if(!j||typeof j!=='object') return; /* transient HTTP error: keep last good shared places, never wipe cache */
+        var list=[];
+        Object.keys(j).forEach(function(k){var o=j[k];
           if(o&&o.name&&isFinite(Number(o.lat))&&isFinite(Number(o.lng))&&
              Number(o.lat)>22.4&&Number(o.lat)<26.6&&Number(o.lng)>51&&Number(o.lng)<56.6)
             list.push({id:k,name:String(o.name).slice(0,80),lat:Number(o.lat),lng:Number(o.lng),
@@ -529,7 +531,7 @@
       if(onPartial&&(res.length||final)&&sig!==lastSig){lastSig=sig;onPartial(res,!!final);}
       else if(onPartial&&final&&!res.length)onPartial(res,true);
       return res;}
-    var ck=hkNorm(q),hit=HK_SEARCH_CACHE[ck];
+    var ck=hkNorm(q)+'|'+TT_LANG+'|'+(bias?(Math.round(bias.lat*10)/10)+','+(Math.round(bias.lng*10)/10):''),hit=HK_SEARCH_CACHE[ck]; /* bias/lang change = different ranking/language */
     if(hit&&Date.now()-hit.t<600000){if(onPartial)onPartial(hit.res,true);
       return Promise.resolve(hit.res);}
     HK_KNOWN_PLACES.forEach(function(p){var n=hkNorm(p.name);
@@ -1281,15 +1283,16 @@
           mk = new maps.Marker({ map: gmap, position: pos, clickable: false,
             zIndex: 950, icon: icon, label: label,
             title: q.name || ('Delivery ' + label.text) });
-          mk.__hkSig = pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) + '|' + label.text + '|' + icon.fillColor;
+          mk.__hkSig = pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) + '|' + label.text + '|' + icon.fillColor + '|' + (q.name || '');
           stopMarkers[i] = mk;
         } else {
           /* v10.36: rewriting marker every 700ms tick flickered
              the line area; only touch it when it really changed */
-          var _msig = pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) + '|' + label.text + '|' + icon.fillColor;
+          var _msig = pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) + '|' + label.text + '|' + icon.fillColor + '|' + (q.name || '');
           if (mk.__hkSig !== _msig) {
             mk.__hkSig = _msig;
             mk.setPosition(pos); mk.setIcon(icon); mk.setLabel(label); mk.setMap(gmap);
+            if (mk.setTitle) mk.setTitle(q.name || ('Delivery ' + label.text));
           }
         }
       });
@@ -1629,6 +1632,7 @@
      follow-camera, chat and polling are untouched. */
   function attach(map, container, opts) {
     opts = opts || {};
+    if (opts.lang) hkSetLang(opts.lang);
     if (opts.sharedPlaces) HK_SHARED_ON = true;
     if (!map || !container || container.querySelector('.hk-traffic-btn')) return null;
     injectCss();
@@ -1876,8 +1880,7 @@
         if (!follow) { dot.setPosition({ lat: view.lat, lng: view.lng }); dot.setHeading(view.heading); }
         dot.setVan(view.van || vanFromDom());
       }
-      if (speedPill) { var sp = container.querySelector('#speedPill');
-        speedPill.set(isFinite(view.speed) ? Number(view.speed) : (sp ? parseFloat(sp.textContent) : 0)); }
+      if (speedPill) speedPill.set(view.speed == null ? null : Number(view.speed));
       /* Customer link (autoOpen): if follow got turned off and the
          van has left the screen with no hand on the map for 15s,
          come back to the van — it must never just disappear.
@@ -1919,6 +1922,8 @@
 
     function setVisible(on) {
       visible = on;
+      if (googleState) googleState.visible = on;
+      if (!on && dotTimer) { clearInterval(dotTimer); dotTimer = null; }
       container.classList.toggle('hk-traffic-open', on);
       overlay.classList.toggle('hk-show', on);
       button.classList.toggle('hk-on', on);
@@ -2021,6 +2026,38 @@
     return {
       button: button,
       open: openTraffic,
+      close: function () {
+        setVisible(false);
+        if (jamTime) jamTime.hide();
+        if (speedPill) speedPill.set(null);
+        /* Programmatic close = sign-out / delivery ended: leave no
+           fleet vans, searched place or route behind for the next
+           sign-in on this screen. Manual ✕ uses setVisible only. */
+        Object.keys(fleetVans).forEach(function(id){ fleetVans[id].remove(); delete fleetVans[id]; });
+        searchPlace = null; searchRouteDest = null; searchRoutePts = null; searchRouteSeq++; searchRouteBusy = false;
+        pendingRoute = null;
+        if (searchHi) searchHi.clear();
+        if (routeDrawer) routeDrawer.update([], [], { clear: true });
+        if (dot) dot.setVan({});
+        if (searchEl) { var _inp = searchEl.querySelector('input'); if (_inp) _inp.value = '';
+          var _res = searchEl.querySelector('.hk-gsearch-res'); if (_res) { _res.innerHTML = ''; _res.style.display = 'none'; } }
+        message.classList.remove('hk-show');
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+        container.classList.remove('hk-full');
+      },
+      setLang: function (l) {
+        hkSetLang(l);
+        button.textContent = visible ? '✕ ' + tt('mapTraffic').replace(/^\S+\s/, '') : tt('mapTraffic');
+        button.title = visible ? tt('backMap') : tt('trafficShow');
+        button.setAttribute('aria-label', button.title);
+        closeBtn.title = tt('backMap'); closeBtn.setAttribute('aria-label', tt('backMap'));
+        fsBtn.title = tt('fullScreen'); fsBtn.setAttribute('aria-label', tt('fullScreen'));
+        zinBtn.title = tt('zoomIn'); zinBtn.setAttribute('aria-label', tt('zoomIn'));
+        zoutBtn.title = tt('zoomOut'); zoutBtn.setAttribute('aria-label', tt('zoomOut'));
+        recenterBtn.title = tt('backLive'); recenterBtn.setAttribute('aria-label', tt('backLive'));
+        if (searchEl) { var inp = searchEl.querySelector('input');
+          if (inp) { inp.placeholder = tt('searchPh'); inp.setAttribute('aria-label', tt('searchPh')); } }
+      },
       isVisible: function () { return visible; },
       sync: function () { if(fleetMode){ setFollow(false); fitFleetJam(); } else { setFollow(true); centerOnDot(true); } },
       setRoute: function (route, stops, opts) {
@@ -2056,6 +2093,7 @@
      itself is only loaded after the driver taps Traffic, so Google
      is still lazy. Its https origin satisfies the key restriction. */
   function standalone(container, view) {
+    if (view && view.lang) hkSetLang(view.lang);
     HK_SHARED_ON = true; /* driver app traffic page */
     if (container.__hkStandalone) return container.__hkStandalone;
     injectCss();
@@ -2416,7 +2454,8 @@
           }
         }
         if (data.van && dot2) dot2.setVan(data.van);
-        if (data.speedKmh != null) speedPill2.set(data.speedKmh);
+        if (data.speedKmh != null && data.real !== false) speedPill2.set(data.speedKmh);
+        else if ('speedKmh' in data || data.real === false) speedPill2.set(null); /* stale/no-fix: last speed must not stay live */
         if (data.type === 'hk-traffic-recenter') {
           setFollow2(true);
           centerOnDot2(data.heading, true);

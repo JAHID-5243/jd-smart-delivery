@@ -1334,6 +1334,7 @@
     if(!STR[lang]) return;
     savedLang = lang;
     try{ localStorage.setItem('hk_viewer_lang_v1', lang); }catch(e){}
+    if(window.__hkTrafficHandle && window.__hkTrafficHandle.setLang) window.__hkTrafficHandle.setLang(lang);
     render(lastNode);
   }
   document.querySelectorAll('.v-lang-btn').forEach(function(b){
@@ -1708,8 +1709,10 @@
      card). Storage: PUT fleet/<driverId>/feedback/<token> — fleet
      write is allowed by the rules, fleet READ is admin-only, so
      the GM panel reads ratings and customers can never read each
-     other's. Mirrored onto live/<token>.feedback (PATCH) +
-     localStorage so a reload shows the chosen face read-only.
+     other's. NOT mirrored onto live/<token>: the driver holds
+     that token, so a mirror would let him read his own rating.
+     localStorage alone shows the chosen face read-only on reload
+     in this browser (another browser may ask again — accepted).
      After the tap an optional comment can still be added; it
      updates the same feedback node, rating itself never changes.
      Polling re-renders every 3 s, so state/typing is never
@@ -1772,14 +1775,14 @@
        customer can add it after. Never overwrite typing on poll. */
     if(custName && !el.fbName.value) el.fbName.value = custName;
     if(comment && !el.fbComment.value) el.fbComment.value = comment;
-    el.fbFields.style.display = (custName && comment) ? 'none' : '';
-    el.fbCommentSend.style.display = '';
+    el.fbFields.style.display = ((custName && comment) || !fbDriverId) ? 'none' : '';
+    el.fbCommentSend.style.display = fbDriverId ? '' : 'none';
     fbPaintLabels(S);
   }
   function updateFeedback(node, S){
     if(node && typeof node.driverId === 'string' && node.driverId)
       fbDriverId = node.driverId;
-    var existing = fbSubmitted || fbValid(node && node.feedback) || fbStored();
+    var existing = fbSubmitted || fbStored(); /* never node.feedback: no live mirror */
     if(existing){ fbSubmitted = existing; fbShowDone(existing, S); return; }
     if(!fbDriverId){ el.feedback.style.display = 'none'; return; }
     el.feedback.style.display = '';
@@ -1802,12 +1805,7 @@
       .then(function(){
         fbSubmitted = payload;
         try{ localStorage.setItem('hk_fb_' + id, JSON.stringify(payload)); }catch(e){}
-        /* mirror for reload read-only; best-effort (panel already
-           has the fleet copy, localStorage covers this browser) */
-        return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '.json', {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ feedback: payload })
-        }).catch(function(){});
+        /* No live/<token> mirror: driver must not read his rating. */
       });
   }
   function submitFeedback(value){
@@ -1962,7 +1960,7 @@
       });
       mapCtls.setLiveOn(followTruck);
     }
-    if(window.HKTraffic) window.__hkTrafficHandle = HKTraffic.attach(map, el.map, { autoOpen: true, getCustomerEta: function(){ return customerEtaMins; }, getLive: function(){ return lastTruckPos ? { lat:lastTruckPos.lat, lng:lastTruckPos.lng, heading:truckHeading, speed:(lastNode&&lastNode.speedKmh), van:{photo:(lastNode&&lastNode.photo)||'',car:(lastNode&&lastNode.carNumber)||''} } : null; /* v10.9 customer jam van photo */ } });
+    if(window.HKTraffic) window.__hkTrafficHandle = HKTraffic.attach(map, el.map, { autoOpen: true, lang: lastLang, getCustomerEta: function(){ return customerEtaMins; }, getLive: function(){ if(!lastTruckPos || classify(lastNode) !== 'live') return null; var ms0 = moveState(lastNode); return { lat:lastTruckPos.lat, lng:lastTruckPos.lng, heading:truckHeading, speed:(ms0 === 'stale' || ms0 === 'liveoff') ? null : (lastNode&&lastNode.speedKmh), van:{photo:(lastNode&&lastNode.photo)||'',car:(lastNode&&lastNode.carNumber)||''} }; /* v10.9 customer jam van photo; stale/live-off speed cleared */ } });
     var hkResumeTimer = null;
     map.hkOnGesture = function(evName){
       /* ANY hand drag/pinch/rotate/pitch: follow OFF until the
@@ -1993,18 +1991,22 @@
   function stopIcon(){
     return L.divIcon({ className: '', html: '<div class="stop-pin">📍</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
   }
+  var lastRoadLang = null, roadSeq = 0;
   function maybeRoad(pos, lang){
-    if(lastRoadPos && distM(pos, lastRoadPos) <= 150) return;
+    if(lastRoadPos && lastRoadLang === lang && distM(pos, lastRoadPos) <= 150) return;
     lastRoadPos = { lat: pos.lat, lng: pos.lng };
+    lastRoadLang = lang;
+    var seq = ++roadSeq;
     if(typeof fetch !== 'function') return;
     var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + pos.lat +
       '&lon=' + pos.lng + '&zoom=17&addressdetails=1&accept-language=' + encodeURIComponent(lang);
     fetch(url, { headers: { 'Accept': 'application/json' } })
       .then(function(r){ return r.json(); })
       .then(function(j){
+        if(seq !== roadSeq) return; /* older answer must not overwrite newer road */
         var road = (j && j.address && (j.address.road || j.address.pedestrian || j.address.suburb)) ||
           (j && j.display_name ? String(j.display_name).split(',')[0] : '');
-        if(road) el.road.textContent = '📍 ' + road;
+        el.road.textContent = road ? '📍 ' + road : '';
       })
       .catch(function(){ /* road name is a bonus — omit silently */ });
   }
@@ -2057,8 +2059,9 @@
     if(out.length < 2) out.push(pts[pts.length - 1]);
     try{ routeLine.setLatLngs(out); }catch(e){}
   }
+  var lastCurRoad = '', lastViaRoad = '';
   function clearRoute(){
-    routeSeq++;
+    routeSeq++; lastCurRoad = ''; lastViaRoad = '';
     if(routeLine && map){ try{ map.removeLayer(routeLine); }catch(e){} }
     routeLine = null; routeAnchor = null; routeDestKey = null; routeCoords = null;
     if(window.__hkTrafficHandle && window.__hkTrafficHandle.setRoute)
@@ -2098,6 +2101,7 @@
         .then(function(j){
           if(seq !== routeSeq) return;
           var road = (j && j.address && j.address.road) ? String(j.address.road) : '';
+          lastCurRoad = road;
           el.curRoad.textContent = road ? fmtT(S.curRoad, { road: road }) : '';
         })
         .catch(function(){ /* current road is a bonus — omit silently */ });
@@ -2107,7 +2111,7 @@
       '?overview=full&geometries=geojson&steps=true');
     if(!op){
       setRouteLine([[dPos.lat, dPos.lng], [dest.lat, dest.lng]], true);
-      el.via.textContent = '';
+      lastViaRoad = ''; el.via.textContent = '';
       return;
     }
     op.then(function(r){ return r.json(); })
@@ -2120,20 +2124,27 @@
           for(var i = 0; i < coords.length; i++) pts.push([coords[i][1], coords[i][0]]);
           setRouteLine(pts, false);
           var via = viaRoadOf(j);
+          lastViaRoad = via;
           el.via.textContent = via ? fmtT(S.viaRoad, { road: via }) : '';
         } else {
           setRouteLine([[dPos.lat, dPos.lng], [dest.lat, dest.lng]], true);
-          el.via.textContent = '';
+          lastViaRoad = ''; el.via.textContent = '';
         }
       })
       .catch(function(){
         if(seq !== routeSeq) return;
         setRouteLine([[dPos.lat, dPos.lng], [dest.lat, dest.lng]], true);
-        el.via.textContent = '';
+        lastViaRoad = ''; el.via.textContent = '';
       });
   }
   function maybeRoute(dPos, dest, S, lang){
-    if(routeAnchor && routeDestKey === destKeyOf(dest) && distM(dPos, routeAnchor) <= 100) return;
+    if(routeAnchor && routeDestKey === destKeyOf(dest) && distM(dPos, routeAnchor) <= 100){
+      /* language may have changed since the route was fetched:
+         re-word the stored road names, never leave the old language */
+      el.curRoad.textContent = lastCurRoad ? fmtT(S.curRoad, { road: lastCurRoad }) : '';
+      el.via.textContent = lastViaRoad ? fmtT(S.viaRoad, { road: lastViaRoad }) : '';
+      return;
+    }
     refreshRoute(dPos, dest, S, lang);
   }
 
@@ -2201,10 +2212,12 @@
     /* Screen on only while a delivery is actually live. */
     hkWakeUpdate(state === 'live' && !(node && node.liveOff === true));
     if(state === 'off'){
+      customerEtaMins = null;
+      if(window.__hkTrafficHandle && window.__hkTrafficHandle.close) window.__hkTrafficHandle.close();
       el.title.textContent = S.offTitle;
       el.title.className = '';
       el.status.textContent = S.offText;
-      el.sub.textContent = ''; el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; el.road.textContent = ''; if(el.speed) el.speed.textContent=''; if(el.curRoad) el.curRoad.textContent=''; if(el.via) el.via.textContent=''; vSpeedTarget=null; if(el.speed) el.speed.textContent=''; if(el.curRoad) el.curRoad.textContent=''; if(el.via) el.via.textContent=''; vSpeedTarget=null;
+      el.sub.textContent = ''; el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; el.road.textContent = ''; if(el.speed) el.speed.textContent=''; if(el.curRoad) el.curRoad.textContent=''; if(el.via) el.via.textContent=''; vSpeedTarget=null; vSpeedShown=0;
       el.map.style.display = 'none';
       hideContactChat();
       hideFeedback();
@@ -2212,6 +2225,8 @@
       return;
     }
     if(state === 'done' || state === 'ended'){
+      customerEtaMins = null;
+      if(window.__hkTrafficHandle && window.__hkTrafficHandle.close) window.__hkTrafficHandle.close();
       /* v1.6: delivered and ended-early are different truths —
          an ended link (driver ended the run, stop removed,
          orphaned link) must never claim "delivered", and a
@@ -2225,7 +2240,7 @@
          claims a delivery time. */
       el.sub.textContent = (state === 'done') ? deliveredAtLine(node, S, lang) : '';
       el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; el.road.textContent = '';
-      if(el.speed) el.speed.textContent = ''; if(el.curRoad) el.curRoad.textContent = ''; if(el.via) el.via.textContent = ''; vSpeedTarget = null;
+      if(el.speed) el.speed.textContent = ''; if(el.curRoad) el.curRoad.textContent = ''; if(el.via) el.via.textContent = ''; vSpeedTarget = null; vSpeedShown = 0;
       el.map.style.display = 'none';
       /* The terminal node replaced the live one (chat included) —
          the conversation is over, so both blocks close with it. */
@@ -2250,6 +2265,11 @@
     var dLat = isDel ? node.driverLat : node.lat, dLng = isDel ? node.driverLng : node.lng;
     el.title.textContent = isDel ? S.delTitle : fmtT(S.meTitle, { name: node.name || 'JD Smart Delivery' });
     var ms = moveState(node);
+    if(ms === 'stale' || ms === 'liveoff'){
+      /* Last speed must not keep looking live when data is old/off. */
+      if(el.speed) el.speed.textContent = '';
+      vSpeedTarget = null; vSpeedShown = 0;
+    }
     if(ms === 'liveoff'){
       el.status.textContent = S.liveOff || S.stopped;
     } else if(ms === 'stale'){
@@ -2259,7 +2279,7 @@
       el.status.textContent = (ms === 'moving') ? S.moving : S.stopped;
     }
     if(isDel){
-      el.sub.textContent = (typeof node.ahead === 'number')
+      el.sub.textContent = (typeof node.ahead === 'number' && node.ahead >= 0)
         ? (node.ahead === 0 ? S.youNext
           : (node.ahead === 1 && S.aheadOne) ? S.aheadOne
           : fmtT(S.ahead, { n: node.ahead }))
@@ -2295,7 +2315,7 @@
       }, mMeters);
       customerEtaMins = (ms !== 'stale' && ms !== 'liveoff') ? mEta : null;
       el.eta.textContent = (ms !== 'stale' && ms !== 'liveoff' && mEta != null) ? fmtEta(S, mEta) : '';
-      el.left.textContent = (typeof node.remaining === 'number') ? fmtT(S.meLeft, { n: node.remaining }) : '';
+      el.left.textContent = (typeof node.remaining === 'number' && node.remaining >= 0) ? fmtT(S.meLeft, { n: node.remaining }) : '';
     } else { customerEtaMins = null; el.sub.textContent = ''; el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; }
     if(typeof dLat !== 'number' || typeof dLng !== 'number'){ el.map.style.display = 'none'; return; }
     ensureMap();
@@ -2376,15 +2396,19 @@
   el.chatSend.addEventListener('click', sendChat);
   el.chatInput.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); sendChat(); } });
 
+  var pollSeq = 0;
   function poll(){
     if(!id){ render(null); return Promise.resolve(); }
     if(typeof fetch !== 'function'){ render(null); return Promise.resolve(); }
     /* This page only ever fetches its OWN id — no other customer's
-       node is ever requested or shown. */
+       node is ever requested or shown. A slow earlier answer must
+       never overwrite a newer one (live resurrecting after done). */
+    var seq = ++pollSeq;
     return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '.json')
       .then(function(r){ if(!r || !r.ok) throw new Error('poll http ' + (r ? r.status : '?')); return r.json(); })
-      .then(function(node){ render(node); })
+      .then(function(node){ if(seq === pollSeq) render(node); })
       .catch(function(){
+        if(seq !== pollSeq) return;
         /* Weak/no signal: re-render the last node so its age turns
            "stale" and the ETA hides instead of freezing as live.
            No node yet: say so (never a blank page, never "closed"). */

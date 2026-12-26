@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>JD Smart Delivery — Company Panel</title>
-<meta property="og:title" content="JD Smart Delivery — Company Panel" />
-<meta property="og:description" content="Company panel for live delivery tracking." />
+<title>JD Smart Delivery — Warehouse Manager Panel</title>
+<meta property="og:title" content="JD Smart Delivery — Warehouse Manager Panel" />
+<meta property="og:description" content="Warehouse manager panel for live delivery tracking." />
 <meta property="og:type" content="website" />
-<meta name="description" content="JD Smart Delivery — Company Panel for live delivery tracking." />
+<meta name="description" content="JD Smart Delivery — Warehouse Manager Panel for live delivery tracking." />
 <link rel="stylesheet" href="../maplibre-gl.css" />
 <style>
   /* v2.0: same Google-Maps-like map on all three surfaces
@@ -161,17 +161,17 @@
 <body>
 
 <!-- Signed-out view: ONLY this card. No map, no list, no fleet data
-     is fetched until the GM has signed in. -->
+     is fetched until the warehouse manager has signed in. -->
 <section id="loginView">
   <form class="login-card" id="loginForm">
     <img src="../logo.png" alt="JD Smart Delivery" />
-    <h2>JD Smart Delivery<br><span style="font-size:.8em;">Smart Delivery Services</span></h2>
+    <h2>JD Smart Delivery<br><span style="font-size:.8em;">Warehouse Manager Panel</span></h2>
     <div class="lang-bar" id="loginLangBar">
       <button type="button" class="lang-btn" data-plang="en">English</button>
       <button type="button" class="lang-btn" data-plang="ar">العربية</button>
       <button type="button" class="lang-btn" data-plang="zh">中文</button>
     </div>
-    <p class="sub" data-i18n="loginSub">Fleet Panel — GM sign in</p>
+    <p class="sub" data-i18n="loginSub">Warehouse Manager Panel — sign in</p>
     <label for="loginEmail" data-i18n="email">Email</label>
     <input id="loginEmail" type="email" autocomplete="username" required />
     <label for="loginPassword" data-i18n="password">Password</label>
@@ -189,7 +189,7 @@
 <div id="appView" style="display:none">
   <header>
     <img class="hdr-logo" src="../logo.png" alt="JD Smart Delivery" />
-    <h1>🚚 JD Smart Delivery<br><span style="font-size:.78em;font-weight:700;">Smart Delivery Services</span></h1>
+    <h1>🚚 JD Smart Delivery<br><span style="font-size:.78em;font-weight:700;">Warehouse Manager Panel</span></h1>
     <div id="connCount">Connected now: 0</div>
     <div id="fleetPins">Pins today: 0</div>
     <div id="panelMsg" data-i18n="loading">Loading…</div>
@@ -1299,7 +1299,7 @@
       var wh2 = document.querySelector('.login-card h2 span');
       if(wh2) wh2.textContent = PT('panelWh');
     } else {
-      document.title = 'JD Smart Delivery — Fleet Panel';
+      document.title = 'JD Smart Delivery — Company Panel';
     }
     document.querySelectorAll('.lang-btn').forEach(function(b){
       b.classList.toggle('sel', b.getAttribute('data-plang') === panelLang);
@@ -1312,6 +1312,7 @@
     applyPanelLang();
     /* dynamic lists carry the language — rebuild them now */
     fbSig = null; chatSigs = {}; alertSig = null;
+    if(trafficHandle && trafficHandle.setLang) trafficHandle.setLang(panelLang);
     if(signedIn) render(lastPeople, Date.now());
     if(typeof hkHistRefresh === 'function') hkHistRefresh();
   }
@@ -1319,6 +1320,8 @@
   var CONNECTED_MS = 360000; /* v3.5: idle drivers heartbeat every 4 min to save battery/data */
 
   var map = null, markers = {}, lastPeople = [];
+  var speedTimer = null, sharedTimer = null, sharedLoader = null, sharedMarkers = {};
+  var ownWatchId = null, ownMarker = null, startOwnWatch = null, trafficHandle = null;
   /* v2.0: same Google-Maps-like fleet map as the driver app.
      Selecting a driver centres + follows him; dragging/rotating
      pauses the follow; the blue button fits everyone again.
@@ -1337,7 +1340,9 @@
     st.target = Math.min(160, Math.max(0, p.speedKmh)); if(st.target < 3) st.target = 0;
     return Math.round(st.shown);
   }
-  setInterval(function(){
+  function startSpeedTimer(){
+    if(speedTimer) return;
+    speedTimer = setInterval(function(){
     var nowMs = Date.now(), any = false;
     Object.keys(personSpeed).forEach(function(id){
       var st = personSpeed[id];
@@ -1352,7 +1357,9 @@
         if(el.getAttribute('data-hk-speed') === id) el.textContent = Math.round(st.shown) + ' km/h';
       });
     });
-  }, 200);
+    }, 200);
+  }
+  startSpeedTimer();
   function distM2(a, b){
     var R = 6371000, rad = Math.PI / 180;
     var dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
@@ -1424,10 +1431,58 @@
   var pollTimer = null, refreshTimer = null, pendingLoginNote = '';
 
   function showLogin(note){
+    var wasSignedIn = signedIn;
     signedIn = false; idToken = null;
-    elUid.textContent = '';
+    elUid.textContent = ''; elEmail.textContent = '';
     if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
     if(refreshTimer){ clearTimeout(refreshTimer); refreshTimer = null; }
+    if(speedTimer){ clearInterval(speedTimer); speedTimer = null; }
+    if(sharedTimer){ clearInterval(sharedTimer); sharedTimer = null; }
+    if(ownWatchId != null && navigator.geolocation && navigator.geolocation.clearWatch){
+      try{ navigator.geolocation.clearWatch(ownWatchId); }catch(e){}
+    }
+    ownWatchId = null;
+    if(trafficHandle && trafficHandle.close) trafficHandle.close();
+    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+    /* Sign-out must leave no fleet data behind on a shared screen:
+       DOM, markers, chats, feedback, alerts, history and the
+       in-memory + on-device caches of driver places / translated
+       chat text are all cleared. Language/map prefs stay. */
+    if(wasSignedIn){ /* only a real sign-out wipes caches */
+    Object.keys(markers).forEach(function(id){
+      if(map){ try{ map.removeLayer(markers[id]); }catch(e){} }
+    });
+    markers = {};
+    Object.keys(sharedMarkers).forEach(function(k){
+      if(map){ try{ map.removeLayer(sharedMarkers[k]); }catch(e){} }
+    });
+    sharedMarkers = {};
+    if(ownMarker && map){ try{ map.removeLayer(ownMarker); }catch(e){} }
+    ownMarker = null;
+    lastPeople = []; followId = null; followPaused = false; fleetFitted = false;
+    personHeading = {}; personLastPos = {}; personSpeed = {};
+    chatData = {}; chatSigs = {}; chatCollapsed = {}; chatDrafts = {};
+    hkTrMem = {}; hkTrPending = {};
+    fbSig = null; alertSig = null; alertSeenTs = {}; alertLastBeep = 0;
+    alertBaselineDone = false; hkHistBackfillDone = {}; hkLastPlace = {};
+    try{ localStorage.removeItem('hkPanelLastPlace'); }catch(e){}
+    try{ localStorage.removeItem('hk_tr_cache_v1'); }catch(e){}
+    elList.innerHTML = '';
+    ['feedbackBox','alertBox','histBox'].forEach(function(id){
+      var b = document.getElementById(id);
+      if(b){ b.innerHTML = ''; if(id === 'histBox') b.style.display = 'none'; }
+    });
+    elCount.textContent = PT('connectedNow', { n: 0, o: 0, t: 0 });
+    elPins.textContent = PT('pinsToday', { n: 0 });
+    elMsg.textContent = '';
+    var rmModal = document.getElementById('hkRemoveModal');
+    if(rmModal) rmModal.remove();
+    var loginPw = document.getElementById('loginPassword');
+    if(loginPw) loginPw.value = '';
+    var loginBtn = document.getElementById('loginBtn');
+    if(loginBtn){ loginBtn.disabled = false; loginBtn.textContent = PT('signIn'); }
+    if(typeof elPwCard !== 'undefined' && elPwCard && typeof pwClose === 'function') pwClose();
+    }
     elApp.style.display = 'none';
     elLogin.style.display = '';
     if(typeof elPwCard !== 'undefined' && elPwCard) elPwCard.style.display = 'none';
@@ -1443,6 +1498,12 @@
     elUid.textContent = uid ? PT('adminUid', { uid: uid }) : '';
     elLoginError.style.display = 'none';
     elLoginNote.style.display = 'none';
+    startSpeedTimer();
+    if(startOwnWatch) startOwnWatch();
+    if(sharedLoader){
+      sharedLoader();
+      if(!sharedTimer) sharedTimer = setInterval(sharedLoader, 300000);
+    }
   }
   function tokenExpMs(tok){
     try{
@@ -1472,6 +1533,7 @@
   }
   function enterApp(user){
     user.getIdToken().then(function(tok){
+      if(!auth || auth.currentUser !== user) return;
       setToken(tok);
       showApp(user.email || '', user.uid || '');
       poll();
@@ -1512,6 +1574,7 @@
   }
   document.getElementById('loginForm').addEventListener('submit', function(ev){
     ev.preventDefault();
+    primeAlertAudio(); /* gesture: unlock accident beep now */
     elLoginError.style.display = 'none';
     document.getElementById('loginOk').style.display = 'none';
     if(!auth){ return; }
@@ -1671,7 +1734,7 @@
   }
   /* ================= v10.11 DATE HISTORY =================
      Per-date pins/delivered/left per driver, saved by the driver
-     app at live/hk-history-v1/<date>/<driverId>. Fetched only when
+     app at live/jd-history-v1/<date>/<driverId>. Fetched only when
      a date is picked (never in the 4 s fleet poll). Today reads
      the live fleet counters; past dates read the saved history.
      Backfill: a driver whose fleet node still carries an earlier
@@ -1681,7 +1744,9 @@
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
   var hkHistBackfillDone = {};
+  var hkHistSeq = 0;
   function hkBackfillHistory(people){
+    if(!signedIn) return;
     var today = hkDateStr(new Date());
     (people || []).forEach(function(p){
       if(!p || !p.id || typeof p.ts !== 'number') return;
@@ -1693,14 +1758,15 @@
       var key = d + '|' + p.id;
       if(hkHistBackfillDone[key]) return;
       hkHistBackfillDone[key] = 1;
-      var url = HK_FIREBASE_BASE + '/live/hk-history-v1/' + d + '/' + encodeURIComponent(p.id) + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '');
-      fetch(url).then(function(r){ return r.ok ? r.json() : null; })
+      var url = HK_FIREBASE_BASE + '/live/jd-history-v1/' + d + '/' + encodeURIComponent(p.id) + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '');
+      fetch(url).then(function(r){ if(!r.ok) throw new Error('hist http'); return r.json(); })
         .then(function(existing){
-          if(existing) return;
+          if(existing || !signedIn) return null;
           return fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pinned: pinned, delivered: delivered,
-              left: (typeof p.remaining === 'number') ? p.remaining : 0, ts: p.ts }) });
-        }).catch(function(){});
+              left: (typeof p.remaining === 'number') ? p.remaining : 0, ts: p.ts }) })
+            .then(function(r2){ if(!r2.ok) throw new Error('hist put'); });
+        }).catch(function(){ delete hkHistBackfillDone[key]; /* transient failure: retry next poll, not never */ });
     });
   }
   function hkHistRows(date, entries){
@@ -1754,10 +1820,11 @@
       return;
     }
     box.style.display = ''; box.textContent = '…';
-    fetch(HK_FIREBASE_BASE + '/live/hk-history-v1/' + date + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
+    var seq = ++hkHistSeq;
+    fetch(HK_FIREBASE_BASE + '/live/jd-history-v1/' + date + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
       .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(obj){ hkHistRows(date, (obj && typeof obj === 'object') ? obj : {}); })
-      .catch(function(){ hkHistRows(date, {}); });
+      .then(function(obj){ if(signedIn && seq === hkHistSeq) hkHistRows(date, (obj && typeof obj === 'object') ? obj : {}); })
+      .catch(function(){ if(signedIn && seq === hkHistSeq) hkHistRows(date, {}); });
   }
   function hkHistRefresh(){
     var box = document.getElementById('histBox');
@@ -1812,18 +1879,23 @@
       });
       mapCtls.setLiveOn(true);
     }
-    if(window.HKTraffic) HKTraffic.attach(map, document.getElementById('fleetMap'), { sharedPlaces: true, fleet: true, getFleet: function(){ var now=Date.now(); return lastPeople.filter(function(q){ return q && q.id && hkCoords(q); }).map(function(q){ return { id:q.id, lat:q.lat, lng:q.lng, heading:(personHeading[q.id]!=null?personHeading[q.id]:q.heading), online:isConnected(q,now), name:q.name||q.id, photo:q.photo||'', car:q.carNumber||'' }; }); } /* v9.9 ALL drivers incl Live OFF/offline, grey */, getLive: function(){ var p=null,now=Date.now(); for(var i=0;i<lastPeople.length;i++){ var q=lastPeople[i]; if(typeof q.lat!=='number'||typeof q.lng!=='number') continue; if(followId && q.id===followId){p=q;break;} if(!p && q.delivering && isConnected(q,now)) p=q; } if(!p) for(var j=0;j<lastPeople.length;j++){ var r=lastPeople[j]; if(typeof r.lat==='number'&&typeof r.lng==='number'&&isConnected(r,now)){p=r;break;} } if(!p) for(var k=0;k<lastPeople.length;k++){ var u=lastPeople[k]; if(typeof u.lat==='number'&&typeof u.lng==='number'){p=u;break;} } return p ? {lat:p.lat,lng:p.lng,heading:(personHeading[p.id]!=null?personHeading[p.id]:p.heading),speed:p.speedKmh,van:{photo:p.photo||'',car:p.carNumber||''}} : null; } }); /* v9.2 jam van always: selected > delivering > online > any */
+    if(window.HKTraffic) trafficHandle = HKTraffic.attach(map, document.getElementById('fleetMap'), { sharedPlaces: true, fleet: true, lang: panelLang, getFleet: function(){ var now=Date.now(); return lastPeople.filter(function(q){ return q && q.id && hkCoords(q); }).map(function(q){ return { id:q.id, lat:q.lat, lng:q.lng, heading:(personHeading[q.id]!=null?personHeading[q.id]:q.heading), online:isConnected(q,now), name:q.name||q.id, photo:q.photo||'', car:q.carNumber||'' }; }); } /* v9.9 ALL drivers incl Live OFF/offline, grey */, getLive: function(){ var p=null,now=Date.now(); for(var i=0;i<lastPeople.length;i++){ var q=lastPeople[i]; if(typeof q.lat!=='number'||typeof q.lng!=='number') continue; if(followId && q.id===followId){p=q;break;} if(!p && q.delivering && isConnected(q,now)) p=q; } if(!p) for(var j=0;j<lastPeople.length;j++){ var r=lastPeople[j]; if(typeof r.lat==='number'&&typeof r.lng==='number'&&isConnected(r,now)){p=r;break;} } if(!p) for(var k=0;k<lastPeople.length;k++){ var u=lastPeople[k]; if(typeof u.lat==='number'&&typeof u.lng==='number'){p=u;break;} } return p ? {lat:p.lat,lng:p.lng,heading:(personHeading[p.id]!=null?personHeading[p.id]:p.heading),speed:isConnected(p,now) ? p.speedKmh : null,van:{photo:p.photo||'',car:p.carNumber||''}} : null; } }); /* v9.2 jam van always: selected > delivering > online > any; offline speed cleared */
     /* v8.4 shared customer places: orange stars on panel map */
-    (function(){ var sharedMk={}; function loadShared(){
+    (function(){ function loadShared(){ if(!signedIn) return;
       fetch(HK_FIREBASE_BASE + '/live/jd-shared-places-v1.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '')).then(function(r){return r.ok?r.json():null;})
-      .then(function(j){ if(!j||typeof j!=='object') return;
-        Object.keys(j).forEach(function(k){ var o=j[k]; if(!o||!o.name||sharedMk[k]) return;
+      .then(function(j){ if(!signedIn||!j||typeof j!=='object') return;
+        Object.keys(sharedMarkers).forEach(function(k){ if(!j[k]||!j[k].name){ try{ map.removeLayer(sharedMarkers[k]); }catch(e){} delete sharedMarkers[k]; } });
+        Object.keys(j).forEach(function(k){ var o=j[k]; if(!o||!o.name||!isFinite(Number(o.lat))||!isFinite(Number(o.lng))) return;
+          var sig=String(o.name)+'|'+o.lat+'|'+o.lng+'|'+(o.savedByName||'');
+          if(sharedMarkers[k] && sharedMarkers[k]._hkSharedSig===sig) return;
+          if(sharedMarkers[k]){ try{ map.removeLayer(sharedMarkers[k]); }catch(e){} delete sharedMarkers[k]; }
           var html='<div style="text-align:center;pointer-events:none;"><div style="font-size:28px;line-height:1;">⭐</div>'+
             '<div style="display:inline-block;max-width:180px;background:#e65100;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;">'+escapeHtml(o.name)+'</div></div>';
           var m=L.marker([Number(o.lat),Number(o.lng)],{icon:L.divIcon({className:'hk-shared-place',html:html,iconSize:[190,56],iconAnchor:[95,28]})}).addTo(map);
           m.bindPopup('<strong>⭐ '+escapeHtml(o.name)+'</strong>'+(o.savedByName?'<br>'+escapeHtml(PT('savedBy',{name:o.savedByName})):''));
-          sharedMk[k]=m; }); }).catch(function(){}); }
-      loadShared(); setInterval(loadShared,300000); })();
+          m._hkSharedSig=sig; sharedMarkers[k]=m; }); }).catch(function(){}); }
+      sharedLoader = loadShared; loadShared();
+      if(!sharedTimer) sharedTimer = setInterval(loadShared,300000); })();
     var hkResumeTimer = null;
     map.hkOnGesture = function(evName){
       /* ANY hand drag/pinch/rotate/pitch: follow OFF until the
@@ -1838,23 +1910,25 @@
     /* 2026-12-21 GM own live location: marker where GM opened
        panel (browser permission). Updates live, never moves camera,
        never touches fleet follow/manual drag. Denied = no marker. */
-    (function(){
+    startOwnWatch = function(){
+      if(ownWatchId != null || !map) return;
       if(!navigator.geolocation || !navigator.geolocation.watchPosition) return;
-      var ownMk=null;
       try{
-        navigator.geolocation.watchPosition(function(pos){
+        ownWatchId = navigator.geolocation.watchPosition(function(pos){
+          if(!signedIn) return;
           if(!pos || !pos.coords) return;
           var lat=pos.coords.latitude, lng=pos.coords.longitude;
           if(typeof lat!=='number' || typeof lng!=='number') return;
-          if(!ownMk){
+          if(!ownMarker){
             var ownLabel = IS_WAREHOUSE ? PT('ownYouWh') : ('GM \u2022 ' + PT('ownYou'));
             var html='<div class="hk-gm-own"><div class="hk-gm-dot"></div><div class="hk-gm-label">'+escapeHtml(ownLabel)+'</div></div>';
-            ownMk=L.marker([lat,lng],{icon:L.divIcon({className:'',html:html,iconSize:[110,58],iconAnchor:[55,29]}),zIndexOffset:1000}).addTo(map);
-            ownMk.bindPopup('<strong>'+escapeHtml(ownLabel)+'</strong>');
-          } else ownMk.setLatLng([lat,lng]);
+            ownMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:html,iconSize:[110,58],iconAnchor:[55,29]}),zIndexOffset:1000}).addTo(map);
+            ownMarker.bindPopup('<strong>'+escapeHtml(ownLabel)+'</strong>');
+          } else ownMarker.setLatLng([lat,lng]);
         }, function(){}, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
-      }catch(e){}
-    })();
+      }catch(e){ ownWatchId = null; }
+    };
+    startOwnWatch();
     /* 2026-12-20 OSM stuck guard: map may be created while panel
        was hidden/small; force real size + repaint, follow resizes. */
     [300,1000,2500].forEach(function(ms){ setTimeout(function(){ try{ map.invalidateSize(); }catch(e){} }, ms); });
@@ -1910,13 +1984,14 @@
     hkConfirmRemove(label, function(){
     fetch(HK_FIREBASE_BASE + '/fleet/' + encodeURIComponent(p.id) + '.json?auth=' + encodeURIComponent(idToken), { method: 'DELETE' })
       .then(function(r){
+        if(!signedIn) return; /* signed out mid-flight */
         if(r.status === 401){ expireSession(); return; }
         if(!r.ok) throw new Error('delete failed');
         var mk = markers[p.id];
         if(mk && map){ try{ map.removeLayer(mk); }catch(e){} delete markers[p.id]; }
         render(lastPeople.filter(function(x){ return x.id !== p.id; }), Date.now());
       })
-      .catch(function(){ elMsg.textContent = PT('removeFail', { name: label }); });
+      .catch(function(){ if(signedIn) elMsg.textContent = PT('removeFail', { name: label }); });
     });
   }
 
@@ -1971,6 +2046,7 @@
     return null;
   }
   function hkTrCacheSet(key, val){
+    if(!signedIn) return; /* in-flight translation landing after sign-out must not re-cache chat text */
     hkTrMem[key] = val;
     try{
       var all = JSON.parse(localStorage.getItem('hk_tr_cache_v1') || '{}');
@@ -2117,7 +2193,7 @@
     return wrap;
   }
   function refreshChats(){
-    if(typeof fetch !== 'function') return Promise.resolve();
+    if(!signedIn || typeof fetch !== 'function') return Promise.resolve();
     var driverByToken = {};
     lastPeople.forEach(function(p){
       (Array.isArray(p.liveLinks) ? p.liveLinks : []).forEach(function(l){
@@ -2128,12 +2204,14 @@
       return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
         .then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); return r.json(); })
         .then(function(chatObj){
+          if(!signedIn) return; /* signed out mid-flight */
           var msgs = sortedChatMsgs(chatObj);
           var sig = chatMsgSig(msgs);
           if(chatSigs[token] === sig) return;
           chatSigs[token] = sig;
           chatData[token] = msgs;
-          var box = elList.querySelector('[data-chat-msgs="' + token + '"]');
+          var box = null;
+          elList.querySelectorAll('[data-chat-msgs]').forEach(function(b){ if(b.getAttribute('data-chat-msgs') === token) box = b; });
           if(box) fillChatMsgs(box, msgs, driverByToken[token]);
         })
         .catch(function(){ /* a thread hiccup never breaks the fleet view */ });
@@ -2149,7 +2227,7 @@
     return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: 'gm', text: text, ts: Date.now(), lang: panelLang })
-    }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); input._hkSending = false; return refreshChats(); }).catch(function(){ input._hkSending = false; if(!input.value){ input.value = text; chatDrafts[token] = text; } });
+    }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); input._hkSending = false; return refreshChats(); }).catch(function(){ input._hkSending = false; if(signedIn && !input.value){ input.value = text; chatDrafts[token] = text; } });
   }
 
   /* v2.4: customer emoji-face feedback lives at
@@ -2191,12 +2269,12 @@
   var fbSig = null;
   function renderFeedback(people){
     var box = document.getElementById('feedbackBox');
-    if(IS_WAREHOUSE){ if(box) box.style.display='none'; return; }
+    if(IS_WAREHOUSE){ if(box){ box.innerHTML=''; box.style.display='none'; } return; }
     if(!box) return;
     var all = [];
     (people || []).forEach(function(p){ all = all.concat(feedbackList(p)); });
     all.sort(function(a, b){ return b.ts - a.ts; });
-    var sig = all.map(function(f){ return f.token + ':' + f.stars + ':' + f.ts + ':' + f.comment + ':' + f.customerNumber + ':' + f.customerName; }).join('|');
+    var sig = all.map(function(f){ return f.token + ':' + f.stars + ':' + f.ts + ':' + f.comment + ':' + f.customerNumber + ':' + f.customerName + ':' + f.driverName; }).join('|');
     if(sig === fbSig) return; /* poll re-renders must not flicker */
     fbSig = sig;
     box.innerHTML = '';
@@ -2266,13 +2344,23 @@
     out.sort(function(x, y){ return (y.alert.ts || 0) - (x.alert.ts || 0); });
     return out;
   }
-  function alertBeep(){
+  function primeAlertAudio(){
     try{
       var AC = window.AudioContext || window.webkitAudioContext;
-      if(!AC) return;
+      if(!AC) return null;
       if(!alertBeep._ac) alertBeep._ac = new AC();
-      var ac = alertBeep._ac;
-      if(ac.resume) ac.resume();
+      if(alertBeep._ac.resume) alertBeep._ac.resume();
+      return alertBeep._ac;
+    }catch(e){ return null; }
+  }
+  /* A suspended context (no user gesture yet) silently swallows
+     the beep, so report success ONLY when actually running; the
+     caller then leaves the alert un-marked and retries next poll
+     instead of believing it beeped. */
+  function alertBeep(){
+    try{
+      var ac = primeAlertAudio();
+      if(!ac || ac.state !== 'running') return false;
       [0, 0.45, 0.9].forEach(function(off){
         var o = ac.createOscillator(), g = ac.createGain();
         o.type = 'square'; o.frequency.value = 988;
@@ -2280,8 +2368,10 @@
         o.connect(g); g.connect(ac.destination);
         o.start(ac.currentTime + off); o.stop(ac.currentTime + off + 0.35);
       });
-    }catch(e){}
+      return true;
+    }catch(e){ return false; }
   }
+  document.addEventListener('pointerdown', primeAlertAudio, { passive: true });
   function resolveAlert(p){
     if(!signedIn || !idToken || !p || !p.id) return Promise.resolve();
     return fetch(HK_FIREBASE_BASE + '/fleet/' + encodeURIComponent(p.id) +
@@ -2290,6 +2380,7 @@
         body: JSON.stringify({ status: 'resolved', resolvedAt: Date.now() })
       })
       .then(function(r){
+        if(!signedIn) return;
         if(r.status === 401){ expireSession(); return; }
         if(!r.ok) throw new Error('resolve failed');
         /* optimistic: hide now, next poll confirms */
@@ -2299,7 +2390,7 @@
         alertSig = null;
         render(lastPeople, Date.now());
       })
-      .catch(function(){ elMsg.textContent = PT('alertResolveFail'); });
+      .catch(function(){ if(signedIn) elMsg.textContent = PT('alertResolveFail'); });
   }
   function renderAlerts(people){
     var box = document.getElementById('alertBox');
@@ -2318,20 +2409,29 @@
            the beep repeats every 60 s until the GM resolves it —
            one missed beep must not mean a missed accident. */
         if(ts > (alertSeenTs[id] || 0)) beep = true;
-      }
-      if(ts > (alertSeenTs[id] || 0)) alertSeenTs[id] = ts;
+      } /* test alerts never mark seen: if the same alert turns active, it must beep */
     });
     if(hasActive && Date.now() - alertLastBeep >= 60000) beep = true;
-    if(beep) alertLastBeep = Date.now();
+    /* Mark seen / start the 60 s clock ONLY if the beep really
+       sounded; a suspended AudioContext retries on the next poll. */
+    if(beep && alertBeep()){
+      alertLastBeep = Date.now();
+      list.forEach(function(item){
+        var ts2 = item.alert.ts || 0;
+        if(ts2 > (alertSeenTs[item.person.id] || 0)) alertSeenTs[item.person.id] = ts2;
+      });
+      beep = false;
+    }
     /* Baseline only on the first render that actually has fleet
        data — the empty pre-poll render must not make pre-existing
        alerts look "new" (and beep) when they first load. */
     if((people || []).length) alertBaselineDone = true;
-    if(beep) alertBeep();
     var sig = list.map(function(item){
       var a = item.alert;
       return item.person.id + ':' + a.status + ':' + (a.ts || 0) + ':' +
-        (a.lat == null ? '' : a.lat) + ',' + (a.lng == null ? '' : a.lng);
+        (a.lat == null ? '' : a.lat) + ',' + (a.lng == null ? '' : a.lng) + ':' +
+        (a.driverName || '') + ':' + (a.phone || item.person.phone || '') + ':' +
+        (a.emergencyName || '') + ':' + (a.emergencyPhone || '');
     }).join('|');
     if(sig === alertSig) return; /* poll re-renders must not flicker */
     alertSig = sig;
@@ -2422,7 +2522,7 @@
           (function(person){
             mk = L.marker([person.lat, person.lng], {
               icon: iconFor(person, conn),
-              onClick: function(){ focusPerson(person); }
+              onClick: function(){ var cur = null; lastPeople.forEach(function(q){ if(q.id === person.id) cur = q; }); focusPerson(cur || person); }
             }).addTo(map);
           })(p);
           markers[p.id] = mk;
@@ -2500,7 +2600,7 @@
       var mid = document.createElement('div');
       var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.name || p.id;
       var meta = document.createElement('div'); meta.className = 'meta';
-      var fbAvg = feedbackAvg(p);
+      var fbAvg = IS_WAREHOUSE ? null : feedbackAvg(p);
       meta.innerHTML = (p.role === 'salesman' ? PT('salesman') : PT('driver')) +
         (typeof p.speedKmh === 'number' && conn ? ' · <span data-hk-speed="' + escapeHtml(p.id) + '">' + smoothSpeedFor(p) + ' km/h</span>' : '') +
         (p.phone ? ' · ' + escapeHtml(p.phone) : '') +
@@ -2538,12 +2638,13 @@
     if(!signedIn || !idToken || typeof fetch !== 'function') return Promise.resolve();
     return fetch(HK_FIREBASE_BASE + '/fleet.json?auth=' + encodeURIComponent(idToken))
       .then(function(r){
+        if(!signedIn) return null; /* signed out mid-flight: no session-expired note */
         if(r.status === 401 || r.status === 403){ expireSession(); return null; }
         if(!r.ok) throw new Error('http '+r.status);
         return r.json();
       })
       .then(function(obj){
-        if(obj === null && !signedIn) return; /* session expired mid-flight */
+        if(!signedIn) return; /* signed out mid-flight: never render fleet */
         var arr = [];
         if(obj && typeof obj === 'object'){
           Object.keys(obj).forEach(function(k){ var p = obj[k]; if(p && typeof p === 'object'){ p.id = k; arr.push(p); } }); /* v9.2 fleet key is the id: duplicate p.id hid a person/marker */
