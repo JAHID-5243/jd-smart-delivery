@@ -1467,6 +1467,9 @@
     alertBaselineDone = false; hkHistBackfillDone = {}; hkLastPlace = {};
     try{ localStorage.removeItem('hkPanelLastPlace'); }catch(e){}
     try{ localStorage.removeItem('hk_tr_cache_v1'); }catch(e){}
+    try{ localStorage.removeItem('jd_shared_places_v1'); }catch(e){}
+    try{ localStorage.removeItem('jd_recent_places'); }catch(e){}
+    if(window.HKTraffic && HKTraffic.clearSharedCache) HKTraffic.clearSharedCache();
     elList.innerHTML = '';
     ['feedbackBox','alertBox','histBox'].forEach(function(id){
       var b = document.getElementById(id);
@@ -1483,6 +1486,8 @@
     if(loginBtn){ loginBtn.disabled = false; loginBtn.textContent = PT('signIn'); }
     if(typeof elPwCard !== 'undefined' && elPwCard && typeof pwClose === 'function') pwClose();
     }
+    var _lb = document.getElementById('loginBtn');
+    if(_lb){ _lb.disabled = false; _lb.textContent = PT('signIn'); }
     elApp.style.display = 'none';
     elLogin.style.display = '';
     if(typeof elPwCard !== 'undefined' && elPwCard) elPwCard.style.display = 'none';
@@ -1807,8 +1812,11 @@
   }
   function hkShowHistory(date){
     var box = document.getElementById('histBox');
-    if(!box || !date) return;
+    if(!box) return;
+    if(!date){ hkHistSeq++; box.innerHTML = ''; box.style.display = 'none'; return; }
+    if(date > hkDateStr(new Date())){ hkHistSeq++; hkHistRows(date, {}); return; }
     if(date === hkDateStr(new Date())){
+      hkHistSeq++; /* a slow past-date fetch must not overwrite today */
       var entries = {};
       lastPeople.forEach(function(p){
         if(p && p.id) entries[p.id] = {
@@ -2417,6 +2425,7 @@
     if(beep && alertBeep()){
       alertLastBeep = Date.now();
       list.forEach(function(item){
+        if(item.alert.status !== 'active') return; /* test never marks seen */
         var ts2 = item.alert.ts || 0;
         if(ts2 > (alertSeenTs[item.person.id] || 0)) alertSeenTs[item.person.id] = ts2;
       });
@@ -2636,7 +2645,8 @@
 
   function poll(){
     if(!signedIn || !idToken || typeof fetch !== 'function') return Promise.resolve();
-    return fetch(HK_FIREBASE_BASE + '/fleet.json?auth=' + encodeURIComponent(idToken))
+    return fetch(HK_FIREBASE_BASE + '/fleet.json?auth=' + encodeURIComponent(idToken),
+      { signal: (typeof AbortSignal!=='undefined' && AbortSignal.timeout) ? AbortSignal.timeout(8000) : undefined }) /* weak signal: hung polls must not pile up */
       .then(function(r){
         if(!signedIn) return null; /* signed out mid-flight: no session-expired note */
         if(r.status === 401 || r.status === 403){ expireSession(); return null; }

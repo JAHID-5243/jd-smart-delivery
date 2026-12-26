@@ -13,7 +13,7 @@
   /* Driver UI language (parent passes ?lang=ar); default English.
      Customer/panel attach surfaces keep English unless lang=ar. */
   var TT_LANG = 'en';
-  try { if (/[?&]lang=ar\b/.test(window.location.search)) TT_LANG = 'ar'; } catch (e) {}
+  try { var _lm = /[?&]lang=(en|ar|bn|hi|ml|zh)\b/.exec(window.location.search); if (_lm) TT_LANG = _lm[1]; } catch (e) {}
   var TT = {
     en: { searchPh:'Search a place…', search:'Search', searching:'🔍 Searching…',
       noPlace:'No place found — try shop name + area, e.g. Al Manhal Abu Dhabi',
@@ -52,9 +52,87 @@
       blueLine:'رُسم الخط الأزرق. اضغط على الخريطة لوضع دبوس هناك.',
       trafficShow:'إظهار حركة مرور Google المباشرة', trafficLoading:'🚦 جارٍ التحميل…',
       trafficUnavailable:'تعذّر تحميل حركة مرور Google. خريطة التوصيل المباشرة تعمل.',
-      trafficFail:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.' }
+      trafficFail:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.' },
+    bn: { searchPh:'জায়গা খুঁজুন…', search:'খুঁজুন', searching:'🔍 খোঁজা হচ্ছে…',
+      noPlace:'জায়গা পাওয়া যায়নি — দোকানের নাম + এলাকা দিয়ে চেষ্টা করুন',
+      searchOffline:'Search-এর জন্য internet লাগবে — map-এ চাপ দিয়ে pin ফেলুন।',
+      openingLink:'এই link JD-তে খোলা হচ্ছে…',
+      pasteLink:'এই link JD app-এর search-এ paste করুন — pin সেখানে পড়বে।',
+      mapType:'Map-এর ধরন', mapDefault:'🗺️ সাধারণ', mapSatellite:'🛰️ স্যাটেলাইট',
+      mapTerrain:'⛰️ ভূখণ্ড', mapTraffic:'🚦 ট্রাফিক', mapStreetView:'🧍 Street View দেখুন',
+      mapBuildings:'🏢 উঁচু ভবন', streetViewNone:'কাছে Street View ছবি নেই।',
+      jamToGo:'🚦 ~{t} বাকি', jamPlus:'🚦 Jam +{d} মিনিট · মোট {t}', noJam:'🚦 Jam নেই · {t}',
+      savedBy:'{name} save করেছেন', sharedCustomer:'⭐ Shared customer (সবার)',
+      fullScreen:'Full screen করুন', zoomIn:'Zoom in (বড়)', zoomOut:'Zoom out (ছোট)',
+      backMap:'Delivery map-এ ফিরুন', backLive:'Live অবস্থানে ফিরুন',
+      newPin:'📌 নতুন pin', pinNamePh:'Pin-এর নাম (ইচ্ছা হলে)', savePin:'💾 Pin save করুন',
+      addDelivery:'➕ Delivery যোগ করুন', deletePin:'🗑 Pin মুছুন',
+      addedDelivery:'✓ Delivery-তে যোগ হয়েছে', pinSaved:'✓ Pin save হয়েছে',
+      blueLine:'নীল line আঁকা হয়েছে। Map-এ চাপ দিয়ে সেখানে pin ফেলুন।',
+      trafficShow:'Google live traffic দেখান', trafficLoading:'🚦 Loading হচ্ছে…',
+      trafficUnavailable:'Google traffic load হয়নি। Live delivery map চলছে।',
+      trafficFail:'Google traffic load হয়নি। এই view বন্ধ করে live delivery map ব্যবহার করুন।' },
+    hi: { searchPh:'जगह खोजें…', search:'खोजें', searching:'🔍 खोजा जा रहा है…',
+      noPlace:'जगह नहीं मिली — दुकान का नाम + इलाका लिखकर कोशिश करें',
+      searchOffline:'Search के लिए internet चाहिए — map पर tap करके pin डालें।',
+      openingLink:'यह link JD में खुल रहा है…',
+      pasteLink:'यह link JD app के search में paste करें — pin वहीं गिरेगा।',
+      mapType:'Map का प्रकार', mapDefault:'🗺️ सामान्य', mapSatellite:'🛰️ सैटेलाइट',
+      mapTerrain:'⛰️ भूभाग', mapTraffic:'🚦 ट्रैफ़िक', mapStreetView:'🧍 Street View देखें',
+      mapBuildings:'🏢 ऊँची इमारतें', streetViewNone:'पास में Street View photo नहीं है।',
+      jamToGo:'🚦 ~{t} बाकी', jamPlus:'🚦 Jam +{d} मिनट · कुल {t}', noJam:'🚦 Jam नहीं · {t}',
+      savedBy:'{name} ने save किया', sharedCustomer:'⭐ Shared customer (सभी के लिए)',
+      fullScreen:'Full screen करें', zoomIn:'Zoom in (बड़ा)', zoomOut:'Zoom out (छोटा)',
+      backMap:'Delivery map पर वापस', backLive:'Live स्थिति पर वापस',
+      newPin:'📌 नया pin', pinNamePh:'Pin का नाम (इच्छा हो तो)', savePin:'💾 Pin save करें',
+      addDelivery:'➕ Delivery जोड़ें', deletePin:'🗑 Pin हटाएँ',
+      addedDelivery:'✓ Delivery में जोड़ा गया', pinSaved:'✓ Pin save हो गया',
+      blueLine:'नीली line बन गई। Map पर tap करके वहाँ pin डालें।',
+      trafficShow:'Google live traffic दिखाएँ', trafficLoading:'🚦 Loading हो रहा है…',
+      trafficUnavailable:'Google traffic load नहीं हुआ। Live delivery map चल रहा है।',
+      trafficFail:'Google traffic load नहीं हुआ। यह view बंद करके live delivery map इस्तेमाल करें।' },
+    ml: { searchPh:'സ്ഥലം തിരയൂ…', search:'തിരയൂ', searching:'🔍 തിരയുന്നു…',
+      noPlace:'സ്ഥലം കണ്ടെത്തിയില്ല — കടയുടെ പേരും പ്രദേശവും ചേർത്ത് ശ്രമിക്കൂ',
+      searchOffline:'Search-ന് internet വേണം — map-ൽ അമർത്തി pin ഇടൂ.',
+      openingLink:'ഈ link JD-യിൽ തുറക്കുന്നു…',
+      pasteLink:'ഈ link JD app search-ൽ paste ചെയ്യൂ — pin അവിടെ വീഴും.',
+      mapType:'Map തരം', mapDefault:'🗺️ സാധാരണ', mapSatellite:'🛰️ സാറ്റലൈറ്റ്',
+      mapTerrain:'⛰️ ഭൂപ്രദേശം', mapTraffic:'🚦 ട്രാഫിക്', mapStreetView:'🧍 Street View കാണുക',
+      mapBuildings:'🏢 ഉയർന്ന കെട്ടിടങ്ങൾ', streetViewNone:'അടുത്ത് Street View photo ഇല്ല.',
+      jamToGo:'🚦 ~{t} ബാക്കി', jamPlus:'🚦 Jam +{d} മിനിറ്റ് · ആകെ {t}', noJam:'🚦 Jam ഇല്ല · {t}',
+      savedBy:'{name} save ചെയ്തു', sharedCustomer:'⭐ Shared customer (എല്ലാവർക്കും)',
+      fullScreen:'Full screen ആക്കുക', zoomIn:'Zoom in (വലുത്)', zoomOut:'Zoom out (ചെറുത്)',
+      backMap:'Delivery map-ലേക്ക് മടങ്ങൂ', backLive:'Live സ്ഥാനത്തേക്ക് മടങ്ങൂ',
+      newPin:'📌 പുതിയ pin', pinNamePh:'Pin പേര് (ഇഷ്ടമെങ്കിൽ)', savePin:'💾 Pin save ചെയ്യൂ',
+      addDelivery:'➕ Delivery ചേർക്കൂ', deletePin:'🗑 Pin നീക്കൂ',
+      addedDelivery:'✓ Delivery-യിൽ ചേർത്തു', pinSaved:'✓ Pin save ചെയ്തു',
+      blueLine:'നീല line വരച്ചു. Map-ൽ അമർത്തി അവിടെ pin ഇടൂ.',
+      trafficShow:'Google live traffic കാണിക്കൂ', trafficLoading:'🚦 Loading ആകുന്നു…',
+      trafficUnavailable:'Google traffic load ആയില്ല. Live delivery map പ്രവർത്തിക്കുന്നു.',
+      trafficFail:'Google traffic load ആയില്ല. ഈ view അടച്ച് live delivery map ഉപയോഗിക്കൂ.' },
+    zh: { searchPh:'搜索地点…', search:'搜索', searching:'🔍 正在搜索…',
+      noPlace:'未找到地点 — 请尝试店名加区域',
+      searchOffline:'搜索需要网络 — 点击地图放置图钉。',
+      openingLink:'正在 JD 中打开此链接…',
+      pasteLink:'将此链接粘贴到 JD 应用搜索中 — 图钉会落在那里。',
+      mapType:'地图类型', mapDefault:'🗺️ 默认', mapSatellite:'🛰️ 卫星',
+      mapTerrain:'⛰️ 地形', mapTraffic:'🚦 交通', mapStreetView:'🧍 街景',
+      mapBuildings:'🏢 立体建筑', streetViewNone:'附近没有街景照片。',
+      jamToGo:'🚦 还需约 {t}', jamPlus:'🚦 拥堵 +{d} 分钟 · 共 {t}', noJam:'🚦 无拥堵 · {t}',
+      savedBy:'由 {name} 保存', sharedCustomer:'⭐ 共享客户',
+      fullScreen:'全屏', zoomIn:'放大', zoomOut:'缩小',
+      backMap:'返回配送地图', backLive:'返回实时位置',
+      newPin:'📌 新图钉', pinNamePh:'图钉名称（可选）', savePin:'💾 保存图钉',
+      addDelivery:'➕ 添加配送', deletePin:'🗑 删除图钉',
+      addedDelivery:'✓ 已添加到配送', pinSaved:'✓ 图钉已保存',
+      blueLine:'已画出蓝线。点击地图在那里放置图钉。',
+      trafficShow:'显示 Google 实时交通', trafficLoading:'🚦 加载中…',
+      trafficUnavailable:'Google 交通无法加载。实时配送地图仍在运行。',
+      trafficFail:'Google 交通无法加载。请关闭此视图并使用实时配送地图。' }
   };
-  function hkSetLang(l){ TT_LANG = (l === 'ar') ? 'ar' : 'en'; }
+  function hkSetLang(l){ TT_LANG = TT[l] ? l : 'en';
+    try { document.documentElement.lang = TT_LANG;
+      document.documentElement.dir = (TT_LANG === 'ar') ? 'rtl' : 'ltr'; } catch (e) {} }
   function tt(k, vals){ var v = (TT[TT_LANG] && TT[TT_LANG][k]) || TT.en[k] || k;
     if (vals) for (var x in vals) v = v.split('{' + x + '}').join(vals[x] == null ? '' : vals[x]);
     return v; }
@@ -473,7 +551,10 @@
         var iw=new entry.maps.InfoWindow({content:'<strong>⭐ '+
           escA(pl.name)+'</strong>'+
           (pl.savedByName?'<br>'+escA(tt('savedBy',{name:pl.savedByName})):'')});
-        m.addListener('click',function(){iw.open(entry.gmap,m);});
+        m.addListener('click',function(){
+          window.__hkSharedTapAt = Date.now(); /* star tap is for the star: standalone must not also drop a pin card under it */
+          iw.open(entry.gmap,m);
+        });
         return m;});
     });
   }
@@ -491,24 +572,30 @@
         +(phrase&&n.indexOf(phrase)===0?50:(phrase&&n.indexOf(phrase)>=0?30:0))
         +core.reduce(function(s,w){return s+(n.indexOf(w)===0?25:(n.indexOf(w)>=0?15:0));},0)
         -Math.min(40,hkDistKm(bias,p)/10);
-      if(seen.some(function(s){return hkDistKm(s,p)<0.15&&hkNorm(s.name)===n;}))return;
-      seen.push(p);res.push(p);});
+      res.push(p);});
     res.sort(function(a,b){return b.score-a.score;});
+    /* dedupe AFTER scoring: shared customer wins over same-name twin */
+    res=res.filter(function(p){var n=hkNorm(p.name);
+      if(seen.some(function(s){return hkDistKm(s,p)<0.15&&hkNorm(s.name)===n;}))return false;
+      seen.push(p);return true;});
     return res.slice(0,8);}
   /* v10.0 Google Places (New) Text Search: shop name -> address
      + exact place, like Google Maps. ONLY addition; free sources
      below stay as fallback if Places is off/quota-full/fails.
      Client guard: >=3 chars (caller), cache above, max 200/day
      on this device. Real hard cap = Google Cloud quota. */
+  var hkPlacesSessionN = 0; /* in-memory cap: localStorage may be unavailable (sandboxed frame) */
   function hkGooglePlaces(q,bias){
     if(!keyReady()||typeof fetch!=='function')return Promise.resolve([]);
-    q=String(q||'').slice(0,120); if(bias&&(!isFinite(Number(bias.lat))||!isFinite(Number(bias.lng))))bias=null;
+    q=String(q||'').slice(0,120);
+    if(q.trim().length<3)return Promise.resolve([]);
+    if(++hkPlacesSessionN>200)return Promise.resolve([]); if(bias&&(!isFinite(Number(bias.lat))||!isFinite(Number(bias.lng))))bias=null;
     try{var _d=new Date();var day=_d.getFullYear()+'-'+(_d.getMonth()+1)+'-'+_d.getDate();
       var used=null;try{used=JSON.parse(localStorage.getItem('hk_places_day')||'{}');}catch(e2){used=null;}
       if(!used||used.day!==day||!isFinite(Number(used.n)))used={day:day,n:0};
       if(used.n>=200)return Promise.resolve([]);
       used.n++;try{localStorage.setItem('hk_places_day',JSON.stringify(used));}catch(e3){}}catch(e){}
-    var body={textQuery:q,regionCode:'AE',languageCode:TT_LANG,pageSize:8,
+    var body={textQuery:q,regionCode:'AE',languageCode:(TT_LANG==='zh'?'zh-CN':TT_LANG),pageSize:8,
       locationBias:bias?{circle:{center:{latitude:bias.lat,longitude:bias.lng},radius:50000}}
         :{rectangle:{low:{latitude:22.4,longitude:51.0},high:{latitude:26.6,longitude:56.6}}}};
     return hkFetchJson('https://places.googleapis.com/v1/places:searchText',{
@@ -680,7 +767,9 @@
      free OSRM total minutes, labelled approx - never fake jam. */
   function hkFmtMin(sec) {
     var m = Math.max(1, Math.round(sec / 60));
-    return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + ' min' : m + ' min';
+    var U = { bn:['ঘণ্টা','মিনিট'], ar:['ساعة','دقيقة'], hi:['घंटा','मिनट'],
+      ml:['മണിക്കൂർ','മിനിറ്റ്'], zh:['小时','分钟'] }[TT_LANG] || ['h','min'];
+    return m >= 60 ? Math.floor(m / 60) + U[0] + ' ' + (m % 60) + ' ' + U[1] : m + ' ' + U[1];
   }
   function makeJamTime(parent, getCustomerEta) {
     var el = document.createElement('div');
@@ -922,6 +1011,12 @@
     });
     parent.appendChild(btn); (panelParent || parent).appendChild(panel);
     return { btn: btn, panel: panel,
+      relabel: function () {
+        btn.title = tt('mapType'); btn.setAttribute('aria-label', tt('mapType'));
+        if (panel.children[0]) panel.children[0].textContent = tt('mapType');
+        var keys = ['mapDefault','mapSatellite','mapTerrain','mapTraffic','mapStreetView','mapBuildings'];
+        panel.querySelectorAll('button').forEach(function (b, i) { b.textContent = tt(keys[i]); });
+      },
       setVisible: function (on) {
         btn.style.display = on ? '' : 'none';
         if (!on) panel.classList.remove('hk-show');
@@ -2057,6 +2152,7 @@
         recenterBtn.title = tt('backLive'); recenterBtn.setAttribute('aria-label', tt('backLive'));
         if (searchEl) { var inp = searchEl.querySelector('input');
           if (inp) { inp.placeholder = tt('searchPh'); inp.setAttribute('aria-label', tt('searchPh')); } }
+        if (layersCtl && layersCtl.relabel) layersCtl.relabel();
       },
       isVisible: function () { return visible; },
       sync: function () { if(fleetMode){ setFollow(false); fitFleetJam(); } else { setFollow(true); centerOnDot(true); } },
@@ -2102,6 +2198,12 @@
     message.className = 'hk-traffic-msg';
     message.setAttribute('role', 'status');
     container.parentNode.appendChild(message);
+    var msgTimerS = null;
+    function showMsg2(t, ms){ /* was missing here: search select + Street-View-none threw ReferenceError */
+      message.textContent = t; message.classList.add('hk-show');
+      if (msgTimerS) clearTimeout(msgTimerS);
+      msgTimerS = setTimeout(function(){ message.classList.remove('hk-show'); }, ms || 6000);
+    }
 
     var ctlStack2 = document.createElement('div');
     ctlStack2.className = 'hk-ctl-stack hk-always';
@@ -2147,6 +2249,7 @@
          the ◎ button. Zoom is never set after initial centre. */
       var follow2 = true;
       var gotRealFix2 = !!(view && view.real); /* v10.6 Dubai default is not the phone */
+      if (!gotRealFix2) { try { state.map.setZoom(10); } catch (e) {} } /* no fix yet: area view, never Dubai street zoom as if the van were there */
       var manualPan2 = false; /* v10.2: hand drag stays until ◎ Back to live */
       var lastManualAt2 = 0;
       try { state.map.setOptions({ draggable: true, gestureHandling: 'greedy' }); } catch (e) {}
@@ -2311,11 +2414,13 @@
           lat: lat, lng: lng }, '*'); } catch (e) {}
       }
       function sendPin(kind) {
-        if (!pinPos || pinSent[kind]) return; /* double-tap: no duplicate pin */
-        pinSent[kind] = true;
+        if (!pinPos) return;
+        var _pn = pinInput.value.trim().slice(0, 80);
+        if (pinSent[kind] === _pn) return; /* double-tap same name: no duplicate; renamed pin may save again */
+        pinSent[kind] = _pn;
         try { window.parent.postMessage({ type: kind,
           lat: pinPos.lat, lng: pinPos.lng,
-          name: pinInput.value.trim().slice(0, 80) }, '*'); } catch (e) {}
+          name: _pn }, '*'); } catch (e) {}
         pinDone.textContent = tt(kind === 'hk-traffic-pin-delivery' ? 'addedDelivery' : 'pinSaved');
         pinDone.style.display = 'block';
       }
@@ -2347,6 +2452,7 @@
       } catch (e) { projOverlay = null; }
       watchManual(container, gesture2, manualDrag2,
         function (x, y) {
+          if (window.__hkSharedTapAt && Date.now() - window.__hkSharedTapAt < 800) return; /* shared star tap */
           var tapAt = Date.now();
           setTimeout(function () {
             if (pinClickAt >= tapAt) return; /* Google click handled it */
@@ -2375,6 +2481,7 @@
         }); /* v10.29/v10.36 two-finger rotate + manual pinch zoom */
       maps.event.addListener(state.map, 'click', function (e) {
         if (!e || !e.latLng) return;
+        if (window.__hkSharedTapAt && Date.now() - window.__hkSharedTapAt < 800) return; /* shared star tap */
         if (!gesture2.lastTapAt || Date.now() - gesture2.lastTapAt > 700) return;
         gesture2.lastTapAt = 0;
         pinClickAt = Date.now();
@@ -2398,12 +2505,18 @@
         /* Delivery route line + numbered stops, updated live with
            every GPS message from the parent. */
         if (data.route || data.stops) {
-          { /* v10.36 jam minutes to next stop */
+          { /* v10.36 jam minutes to next stop. Origin = THIS
+               message's fix: lastPos here is still the previous
+               tick (or the Dubai default on the first tick), so
+               the pill quoted minutes from the wrong place. */
             var _jd2 = searchRouteDest2 || null;
             if (!_jd2 && data.stops) for (var _j2 = 0; _j2 < data.stops.length; _j2++)
               if (!data.stops[_j2].done) { _jd2 = data.stops[_j2]; break; }
             if (!_jd2 && data.route && data.route.length > 1) _jd2 = data.route[data.route.length - 1];
-            jamTime2.update(maps, lastPos, _jd2);
+            var _origin2 = (data.real !== false && isFinite(Number(data.lat)) && isFinite(Number(data.lng)))
+              ? { lat: Number(data.lat), lng: Number(data.lng) }
+              : (gotRealFix2 ? lastPos : null);
+            if (_origin2) jamTime2.update(maps, _origin2, _jd2);
           }
           if (data.route && data.route.length > 1) {
             /* real delivery/nav route replaces the search line */
@@ -2458,7 +2571,9 @@
         else if ('speedKmh' in data || data.real === false) speedPill2.set(null); /* stale/no-fix: last speed must not stay live */
         if (data.type === 'hk-traffic-recenter') {
           setFollow2(true);
-          centerOnDot2(data.heading, true);
+          /* No real fix yet: do not street-zoom the Dubai default
+             as if the van were there; first real fix centres. */
+          if (gotRealFix2) centerOnDot2(data.heading, true);
           return;
         }
         /* GPS update: follower glides van+camera together in
@@ -2518,5 +2633,9 @@
     return container.__hkStandalone;
   }
 
-  window.HKTraffic = { attach: attach, standalone: standalone, placesSearch: hkGooglePlaces };
+  window.HKTraffic = { attach: attach, standalone: standalone, placesSearch: hkGooglePlaces,
+    clearSharedCache: function () { HK_SHARED_CACHE = []; HK_SHARED_AT = 0;
+      try { localStorage.removeItem('jd_shared_places_v1'); } catch (e) {}
+      try { localStorage.removeItem('jd_recent_places'); } catch (e) {}
+      hkSharedDrawAll(); } };
 })();

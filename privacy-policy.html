@@ -73,9 +73,15 @@ phone screen is off or another app is open during a delivery run.</p>
 <li>The driver's own company (manager / warehouse panel).</li>
 <li>The customer being delivered to, through his private link. That
 link shows the driver's live location, name, phone number, vehicle
-plate, photo (if the driver added one) and speed for that delivery. Anyone the
+plate, photo (if the driver added one), speed, the destination name,
+how many deliveries are ahead, the estimated arrival time and
+distance, and the delivery chat for that delivery. Anyone the
 customer forwards the link to can open it, so customers should not
 share it.</li>
+<li>Saved shared customer places (place name, location and who saved
+it) are read by the driver traffic page without a panel login, so
+anyone who knows that fixed database path can read that list. Do
+not save a private home address as a shared place.</li>
 </ul>
 <p>Location data is never sold and is not used for advertising or
 marketing.</p>
@@ -87,7 +93,8 @@ marketing.</p>
 sign-in.</li>
 <li><strong>Google Maps / Google Places</strong> provides the
 traffic map, place search and route / traffic times. Map requests
-include the map area being viewed. When you type in the place
+include the map area being viewed, and route / traffic-time
+requests include the driver and destination coordinates. When you type in the place
 search box, the exact search text you typed (for example a shop
 name) is sent to Google Places to find that place, together with
 an approximate area to search near.</li>
@@ -125,9 +132,9 @@ works faster.</li>
 <li>A daily counter of place searches on that device (used to
 stay inside the free search quota).</li>
 <li>On the panel: each driver's last known place (so an offline
-driver still shows as a grey van there) and cached translations
-of chat messages. Both are deleted from the browser when you
-sign out of the panel.</li>
+driver still shows as a grey van there), cached translations
+of chat messages, and the cached shared / recent places. These
+are deleted from the browser when you sign out of the panel.</li>
 </ul>
 <p>Anyone who can use that browser profile on that device can see
 this stored data, so sign out of the panel and clear site data

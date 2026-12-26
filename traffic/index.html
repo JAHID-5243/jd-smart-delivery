@@ -17,20 +17,35 @@
     (function () {
       var q = new URLSearchParams(location.search);
       var _lang = (q.get('lang') || 'en').slice(0, 2);
-      if (['en','bn','ar','hi','ml','zh'].indexOf(_lang) >= 0)
+      if (['en','bn','ar','hi','ml','zh'].indexOf(_lang) >= 0) {
         document.documentElement.lang = _lang;
+        document.documentElement.dir = (_lang === 'ar') ? 'rtl' : 'ltr';
+      }
       if (q.get('places') === '1') {
         /* v10.0 search-only service for the driver app base map:
            no map load, just Google Places name -> address. */
         window.addEventListener('message', function (e) {
+          /* Only the JD driver app (file origin 'null') or our own
+             site may spend Places quota through this page. */
+          if (e.origin !== 'https://jahid-5243.github.io' &&
+              e.origin !== 'null' && e.origin !== '') return;
           var d = e.data || {};
           if (d.type !== 'hk-places-search') return;
-          if (e.origin && e.origin !== 'null' && e.origin !== 'https://jahid-5243.github.io') return; /* quota guard */
-          HKTraffic.placesSearch(String(d.q || ''), d.bias || null)
+          if (!window.HKTraffic || !e.source) return;
+          HKTraffic.placesSearch(String(d.q || '').slice(0, 120), d.bias || null)
             .then(function (res) {
-              e.source.postMessage({ type: 'hk-places-result', id: d.id, res: res }, '*');
+              try { e.source.postMessage({ type: 'hk-places-result', id: d.id, res: res },
+                e.origin === 'https://jahid-5243.github.io' ? e.origin : '*'); } catch (err) {}
+            }).catch(function () {
+              try { e.source.postMessage({ type: 'hk-places-result', id: d.id, res: [] },
+                e.origin === 'https://jahid-5243.github.io' ? e.origin : '*'); } catch (err) {}
             });
         });
+        return;
+      }
+      if (!window.HKTraffic) {
+        document.getElementById('trafficMap').textContent =
+          'Google traffic could not load. Close this view and use the delivery map.';
         return;
       }
       HKTraffic.standalone(document.getElementById('trafficMap'), {
