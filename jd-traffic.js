@@ -10,6 +10,53 @@
   'use strict';
 
   var GOOGLE_MAPS_KEY = 'AIzaSyCmWdSyHBY496RSz1mNFfDR9A5bY1YRqu0';
+  /* Driver UI language (parent passes ?lang=ar); default English.
+     Customer/panel attach surfaces keep English unless lang=ar. */
+  var TT_LANG = 'en';
+  try { if (/[?&]lang=ar\b/.test(window.location.search)) TT_LANG = 'ar'; } catch (e) {}
+  var TT = {
+    en: { searchPh:'Search a place…', search:'Search', searching:'🔍 Searching…',
+      noPlace:'No place found — try shop name + area, e.g. Al Manhal Abu Dhabi',
+      searchOffline:'Search needs internet — tap map to drop a pin.',
+      openingLink:'Opening this link in JD…',
+      pasteLink:'Paste this link in the JD app search — the pin falls there.',
+      mapType:'Map type', mapDefault:'🗺️ Default', mapSatellite:'🛰️ Satellite',
+      mapTerrain:'⛰️ Terrain', mapTraffic:'🚦 Traffic', mapStreetView:'🧍 Street View',
+      mapBuildings:'🏢 Raised buildings', streetViewNone:'No Street View photo near here.',
+      jamToGo:'🚦 ~{t} to go', jamPlus:'🚦 Jam +{d} min · total {t}', noJam:'🚦 No jam · {t}',
+      savedBy:'Saved by {name}', sharedCustomer:'⭐ Shared customer',
+      fullScreen:'Full screen', zoomIn:'Zoom in', zoomOut:'Zoom out',
+      backMap:'Back to the delivery map', backLive:'Back to live position',
+      newPin:'📌 New pin', pinNamePh:'Pin name (optional)', savePin:'💾 Save pin',
+      addDelivery:'➕ Add delivery', deletePin:'🗑 Delete pin',
+      addedDelivery:'✓ Added to delivery', pinSaved:'✓ Pin saved',
+      blueLine:'Blue line drawn. Tap the map to drop a pin there.',
+      trafficShow:'Show Google live traffic', trafficLoading:'🚦 Loading…',
+      trafficUnavailable:'Google traffic could not load. The live delivery map is still working.',
+      trafficFail:'Google traffic could not load. Close this view and use the live delivery map.' },
+    ar: { searchPh:'ابحث عن مكان…', search:'بحث', searching:'🔍 جارٍ البحث…',
+      noPlace:'لم يُعثر على مكان — جرّب اسم المحل + المنطقة',
+      searchOffline:'البحث يحتاج إلى الإنترنت — اضغط على الخريطة لوضع دبوس.',
+      openingLink:'جارٍ فتح هذا الرابط في JD…',
+      pasteLink:'الصق هذا الرابط في بحث تطبيق JD — سيقع الدبوس هناك.',
+      mapType:'نوع الخريطة', mapDefault:'🗺️ افتراضي', mapSatellite:'🛰️ قمر صناعي',
+      mapTerrain:'⛰️ تضاريس', mapTraffic:'🚦 حركة المرور', mapStreetView:'🧍 عرض الشارع',
+      mapBuildings:'🏢 مبانٍ مرتفعة', streetViewNone:'لا توجد صورة عرض شارع قرب هنا.',
+      jamToGo:'🚦 ~{t} للوصول', jamPlus:'🚦 ازدحام +{d} دقيقة · المجموع {t}', noJam:'🚦 لا ازدحام · {t}',
+      savedBy:'حفظه {name}', sharedCustomer:'⭐ عميل مشترك',
+      fullScreen:'ملء الشاشة', zoomIn:'تكبير', zoomOut:'تصغير',
+      backMap:'عودة إلى خريطة التوصيل', backLive:'عودة إلى الموقع المباشر',
+      newPin:'📌 دبوس جديد', pinNamePh:'اسم الدبوس (اختياري)', savePin:'💾 حفظ الدبوس',
+      addDelivery:'➕ إضافة توصيل', deletePin:'🗑 حذف الدبوس',
+      addedDelivery:'✓ أُضيف إلى التوصيل', pinSaved:'✓ حُفظ الدبوس',
+      blueLine:'رُسم الخط الأزرق. اضغط على الخريطة لوضع دبوس هناك.',
+      trafficShow:'إظهار حركة مرور Google المباشرة', trafficLoading:'🚦 جارٍ التحميل…',
+      trafficUnavailable:'تعذّر تحميل حركة مرور Google. خريطة التوصيل المباشرة تعمل.',
+      trafficFail:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.' }
+  };
+  function tt(k, vals){ var v = (TT[TT_LANG] && TT[TT_LANG][k]) || TT.en[k] || k;
+    if (vals) for (var x in vals) v = v.split('{' + x + '}').join(vals[x] == null ? '' : vals[x]);
+    return v; }
   var loadPromise = null;
   var authFailed = false;
   var previousAuthFailure = window.gm_authFailure;
@@ -60,7 +107,7 @@
       '.hk-jam-pill{position:absolute;left:12px;top:54px;z-index:50;display:none;pointer-events:none;background:rgba(127,29,29,.92);color:#fff;border-radius:999px;padding:6px 13px;font:800 15px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
       '.hk-speed-pill{position:absolute;left:12px;bottom:12px;z-index:50;pointer-events:none;background:rgba(10,40,35,.88);color:#fff;border-radius:999px;padding:6px 13px;font:800 15px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
       '.hk-gsearch{position:absolute;top:8px;left:8px;right:64px;z-index:50;display:flex;gap:6px}',
-      '.hk-gsearch input{flex:1;min-width:0;height:38px;border:none;border-radius:999px;padding:0 14px;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.35);outline:none}',
+      '.hk-gsearch input{flex:1;min-width:0;height:38px;border:none;border-radius:999px;padding:0 14px;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.35);outline:none}',
       '.hk-layers-btn{position:static;flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#fff;color:#173a35;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer}',
       '.hk-layers-panel{position:absolute;right:68px;top:64px;z-index:1000;display:none;background:#fff;border-radius:14px;padding:10px;box-shadow:0 2px 14px rgba(0,0,0,.4);font:700 14px system-ui,sans-serif;color:#173a35;min-width:190px}',
       '.hk-layers-panel.hk-show{display:block}',
@@ -72,50 +119,6 @@
     document.head.appendChild(style);
   }
 
-  var HK_T = {
-    en:{traffic:'Traffic',loading:'Loading\u2026',show:'Show Google live traffic',back:'Back to the live delivery map',
-      loadFail:'Google traffic could not load. The live delivery map is still working.',
-      authFail:'Google traffic is unavailable right now. The live delivery map is still working.',
-      toGo:'~{t} to go',jam:'Jam +{n} min \u00B7 total {t}',noJam:'No jam \u00B7 {t}',
-      search:'Search a place\u2026',mapType:'Map type',def:'Default',sat:'Satellite',ter:'Terrain',
-      street:'Street View',bldg:'Raised buildings',noStreet:'No Street View photo near here.',openingLink:'Opening this link in JD…',pasteLink:'Paste this link in the JD app search — the pin falls there.',searching:'🔍 Searching…',noPlace:'No place found — try shop name + area, e.g. Al Manhal Abu Dhabi',searchNet:'Search needs internet — tap map to drop a pin.',blueLine:'blue line drawn. Tap the map to drop a pin there.',newPin:'📌 New pin',pinNamePh:'Pin name (optional)',savePin:'💾 Save pin',addDelivery:'➕ Add delivery',deletePin:'🗑 Delete pin',addedDelivery:'✓ Added to delivery',pinSaved:'✓ Pin saved',trafficFailClose:'Google traffic could not load. Close this view and use the live delivery map.',zoomIn:'Zoom in',zoomOut:'Zoom out',fullScreen:'Full screen',backLive:'Back to live position',searchBtn:'Search'},
-    bn:{traffic:'\u099F\u09CD\u09B0\u09BE\u09AB\u09BF\u0995',loading:'\u09B2\u09CB\u09A1 \u09B9\u099A\u09CD\u099B\u09C7\u2026',show:'Google live traffic \u09A6\u09C7\u0996\u09C1\u09A8',back:'Live delivery map-\u098F \u09AB\u09BF\u09B0\u09C1\u09A8',
-      loadFail:'Google traffic \u09B2\u09CB\u09A1 \u09B9\u09AF\u09BC\u09A8\u09BF\u0964 Live delivery map \u099A\u09B2\u099B\u09C7\u0964',
-      authFail:'Google traffic \u098F\u0996\u09A8 \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u099A\u09CD\u099B\u09C7 \u09A8\u09BE\u0964 Live delivery map \u099A\u09B2\u099B\u09C7\u0964',
-      toGo:'\u0986\u09B0\u0993 ~{t} \u09B2\u09BE\u0997\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7',jam:'\u099C\u09CD\u09AF\u09BE\u09AE +{n} \u09AE\u09BF\u09A8\u09BF\u099F \u00B7 \u09AE\u09CB\u099F {t}',noJam:'\u099C\u09CD\u09AF\u09BE\u09AE \u09A8\u09C7\u0987 \u00B7 {t}',
-      search:'\u099C\u09BE\u09AF\u09BC\u0997\u09BE \u0996\u09C1\u0981\u099C\u09C1\u09A8\u2026',mapType:'Map-\u098F\u09B0 \u09A7\u09B0\u09A8',def:'সাধারণ',sat:'স্যাটেলাইট',ter:'ভূখণ্ড',
-      street:'Street View',bldg:'উঁচু ভবন',noStreet:'\u098F\u0996\u09BE\u09A8\u09C7 Street View \u099B\u09AC\u09BF \u09A8\u09C7\u0987\u0964',openingLink:'এই link JD-তে খুলছে…',pasteLink:'এই link JD app-এর search-এ paste করুন — pin সেখানে পড়বে।',searching:'🔍 খুঁজছে…',noPlace:'জায়গা পাওয়া যায়নি — দোকানের নাম + এলাকা লিখুন, যেমন Al Manhal Abu Dhabi',searchNet:'Search-এর জন্য internet লাগবে — map-এ চাপ দিয়ে pin ফেলুন।',blueLine:'নীল line আঁকা হয়েছে। Pin ফেলতে map-এ চাপ দিন।',newPin:'📌 নতুন pin',pinNamePh:'Pin-এর নাম (ইচ্ছা হলে)',savePin:'💾 Pin save করুন',addDelivery:'➕ Delivery যোগ করুন',deletePin:'🗑 Pin মুছুন',addedDelivery:'✓ Delivery-তে যোগ হয়েছে',pinSaved:'✓ Pin save হয়েছে',trafficFailClose:'Google traffic load হয়নি। এই view বন্ধ করে live delivery map ব্যবহার করুন।',zoomIn:'Zoom বাড়ান',zoomOut:'Zoom কমান',fullScreen:'Full screen',backLive:'Live position-এ ফিরুন',searchBtn:'খুঁজুন'},
-    ar:{traffic:'\u0627\u0644\u0645\u0631\u0648\u0631',loading:'\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0645\u064A\u0644\u2026',show:'\u0625\u0638\u0647\u0627\u0631 \u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',back:'\u0627\u0644\u0639\u0648\u062F\u0629 \u0625\u0644\u0649 \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
-      loadFail:'\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google. \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \u062A\u0639\u0645\u0644.',
-      authFail:'\u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0627\u0644\u0622\u0646. \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \u062A\u0639\u0645\u0644.',
-      toGo:'\u062A\u0628\u0642\u0651\u0649 ~{t}',jam:'\u0627\u0632\u062F\u062D\u0627\u0645 +{n} \u062F\u0642\u064A\u0642\u0629 \u00B7 \u0627\u0644\u0645\u062C\u0645\u0648\u0639 {t}',noJam:'\u0644\u0627 \u0627\u0632\u062F\u062D\u0627\u0645 \u00B7 {t}',
-      search:'\u0627\u0628\u062D\u062B \u0639\u0646 \u0645\u0643\u0627\u0646\u2026',mapType:'\u0646\u0648\u0639 \u0627\u0644\u062E\u0631\u064A\u0637\u0629',def:'\u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A',sat:'\u0642\u0645\u0631 \u0635\u0646\u0627\u0639\u064A',ter:'\u0627\u0644\u062A\u0636\u0627\u0631\u064A\u0633',
-      street:'Street View',bldg:'\u0645\u0628\u0627\u0646\u064D \u0645\u0631\u062A\u0641\u0639\u0629',noStreet:'\u0644\u0627 \u062A\u0648\u062C\u062F \u0635\u0648\u0631\u0629 Street View \u0628\u0627\u0644\u0642\u0631\u0628 \u0645\u0646 \u0647\u0646\u0627.',openingLink:'جارٍ فتح هذا الرابط في JD…',pasteLink:'الصق هذا الرابط في بحث تطبيق JD — ستسقط الدبوس هناك.',searching:'🔍 جارٍ البحث…',noPlace:'لم يتم العثور على مكان — جرّب اسم المحل + المنطقة، مثل Al Manhal Abu Dhabi',searchNet:'البحث يحتاج إلى إنترنت — اضغط على الخريطة لإسقاط دبوس.',blueLine:'تم رسم الخط الأزرق. اضغط على الخريطة لإسقاط دبوس هناك.',newPin:'📌 دبوس جديد',pinNamePh:'اسم الدبوس (اختياري)',savePin:'💾 حفظ الدبوس',addDelivery:'➕ إضافة توصيلة',deletePin:'🗑 حذف الدبوس',addedDelivery:'✓ أُضيف إلى التوصيل',pinSaved:'✓ تم حفظ الدبوس',trafficFailClose:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.',zoomIn:'تكبير',zoomOut:'تصغير',fullScreen:'ملء الشاشة',backLive:'العودة إلى الموقع المباشر',searchBtn:'بحث'},
-    hi:{traffic:'\u091F\u094D\u0930\u0948\u092B\u093C\u093F\u0915',loading:'\u0932\u094B\u0921 \u0939\u094B \u0930\u0939\u093E \u0939\u0948\u2026',show:'Google live traffic \u0926\u0947\u0916\u0947\u0902',back:'Live delivery map \u092A\u0930 \u0935\u093E\u092A\u0938',
-      loadFail:'Google traffic \u0932\u094B\u0921 \u0928\u0939\u0940\u0902 \u0939\u0941\u0906\u0964 Live delivery map \u091A\u0932 \u0930\u0939\u093E \u0939\u0948\u0964',
-      authFail:'Google traffic \u0905\u092D\u0940 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928\u0939\u0940\u0902\u0964 Live delivery map \u091A\u0932 \u0930\u0939\u093E \u0939\u0948\u0964',
-      toGo:'~{t} \u0914\u0930',jam:'\u091C\u093E\u092E +{n} \u092E\u093F\u0928\u091F \u00B7 \u0915\u0941\u0932 {t}',noJam:'\u091C\u093E\u092E \u0928\u0939\u0940\u0902 \u00B7 {t}',
-      search:'\u091C\u0917\u0939 \u0916\u094B\u091C\u0947\u0902\u2026',mapType:'Map \u0915\u093E \u092A\u094D\u0930\u0915\u093E\u0930',def:'सामान्य',sat:'सैटेलाइट',ter:'भूभाग',
-      street:'Street View',bldg:'ऊँची इमारतें',noStreet:'\u092F\u0939\u093E\u0901 \u092A\u093E\u0938 Street View \u092B\u093C\u094B\u091F\u094B \u0928\u0939\u0940\u0902\u0964',openingLink:'यह link JD में खुल रहा है…',pasteLink:'यह link JD app के search में paste करें — pin वहाँ गिरेगा।',searching:'🔍 खोज रहा है…',noPlace:'जगह नहीं मिली — दुकान का नाम + इलाका लिखें, जैसे Al Manhal Abu Dhabi',searchNet:'Search के लिए internet चाहिए — map पर tap करके pin डालें।',blueLine:'नीली line बन गई। Pin डालने के लिए map पर tap करें।',newPin:'📌 नया pin',pinNamePh:'Pin का नाम (इच्छा हो तो)',savePin:'💾 Pin save करें',addDelivery:'➕ Delivery जोड़ें',deletePin:'🗑 Pin हटाएँ',addedDelivery:'✓ Delivery में जुड़ गया',pinSaved:'✓ Pin save हो गया',trafficFailClose:'Google traffic load नहीं हुआ। यह view बंद करके live delivery map इस्तेमाल करें।',zoomIn:'Zoom बढ़ाएँ',zoomOut:'Zoom घटाएँ',fullScreen:'Full screen',backLive:'Live position पर वापस',searchBtn:'खोजें'},
-    ml:{traffic:'\u0D1F\u0D4D\u0D30\u0D3E\u0D2B\u0D3F\u0D15\u0D4D',loading:'\u0D32\u0D4B\u0D21\u0D4D \u0D1A\u0D46\u0D2F\u0D4D\u0D2F\u0D41\u0D28\u0D4D\u0D28\u0D41\u2026',show:'Google live traffic \u0D15\u0D3E\u0D23\u0D3F\u0D15\u0D4D\u0D15\u0D42',back:'Live delivery map-\u0D32\u0D47\u0D15\u0D4D\u0D15\u0D4D \u0D2E\u0D1F\u0D19\u0D4D\u0D19\u0D42',
-      loadFail:'Google traffic \u0D32\u0D4B\u0D21\u0D4D \u0D1A\u0D46\u0D2F\u0D4D\u0D2F\u0D3E\u0D7B \u0D15\u0D34\u0D3F\u0D1E\u0D4D\u0D1E\u0D3F\u0D32\u0D4D\u0D32. Live delivery map \u0D2A\u0D4D\u0D30\u0D35\u0D7C\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D41\u0D28\u0D4D\u0D28\u0D41.',
-      authFail:'Google traffic \u0D07\u0D2A\u0D4D\u0D2A\u0D4B\u0D7E \u0D32\u0D2D\u0D4D\u0D2F\u0D2E\u0D32\u0D4D\u0D32. Live delivery map \u0D2A\u0D4D\u0D30\u0D35\u0D7C\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D41\u0D28\u0D4D\u0D28\u0D41.',
-      toGo:'~{t} \u0D15\u0D42\u0D1F\u0D3F',jam:'\u0D17\u0D24\u0D3E\u0D17\u0D24\u0D15\u0D4D\u0D15\u0D41\u0D30\u0D41\u0D15\u0D4D\u0D15\u0D4D +{n} \u0D2E\u0D3F\u0D28\u0D3F\u0D31\u0D4D\u0D31\u0D4D \u00B7 \u0D06\u0D15\u0D46 {t}',noJam:'\u0D15\u0D41\u0D30\u0D41\u0D15\u0D4D\u0D15\u0D3F\u0D32\u0D4D\u0D32 \u00B7 {t}',
-      search:'\u0D38\u0D4D\u0D25\u0D32\u0D02 \u0D24\u0D3F\u0D30\u0D2F\u0D41\u0D15\u2026',mapType:'Map \u0D24\u0D30\u0D02',def:'സാധാരണ',sat:'സാറ്റലൈറ്റ്',ter:'ഭൂപ്രദേശം',
-      street:'Street View',bldg:'ഉയർന്ന കെട്ടിടങ്ങൾ',noStreet:'\u0D07\u0D35\u0D3F\u0D1F\u0D46 Street View \u0D1A\u0D3F\u0D24\u0D4D\u0D30\u0D2E\u0D3F\u0D32\u0D4D\u0D32.',openingLink:'ഈ link JD-യിൽ തുറക്കുന്നു…',pasteLink:'ഈ link JD app search-ൽ paste ചെയ്യൂ — pin അവിടെ വീഴും.',searching:'🔍 തിരയുന്നു…',noPlace:'സ്ഥലം കണ്ടെത്തിയില്ല — കടയുടെ പേര് + പ്രദേശം എഴുതൂ, ഉദാ. Al Manhal Abu Dhabi',searchNet:'Search-ന് internet വേണം — map-ൽ അമർത്തി pin ഇടൂ.',blueLine:'നീല line വരച്ചു. Pin ഇടാൻ map-ൽ അമർത്തൂ.',newPin:'📌 പുതിയ pin',pinNamePh:'Pin പേര് (ഇഷ്ടമെങ്കിൽ)',savePin:'💾 Pin save ചെയ്യൂ',addDelivery:'➕ Delivery ചേർക്കൂ',deletePin:'🗑 Pin നീക്കൂ',addedDelivery:'✓ Delivery-യിൽ ചേർത്തു',pinSaved:'✓ Pin save ചെയ്തു',trafficFailClose:'Google traffic load ആയില്ല. ഈ view അടച്ച് live delivery map ഉപയോഗിക്കൂ.',zoomIn:'Zoom കൂട്ടൂ',zoomOut:'Zoom കുറയ്ക്കൂ',fullScreen:'Full screen',backLive:'Live position-ലേക്ക് മടങ്ങൂ',searchBtn:'തിരയൂ'},
-    zh:{traffic:'\u4EA4\u901A',loading:'\u52A0\u8F7D\u4E2D\u2026',show:'\u663E\u793A Google \u5B9E\u65F6\u4EA4\u901A',back:'\u8FD4\u56DE\u5B9E\u65F6\u914D\u9001\u5730\u56FE',
-      loadFail:'Google \u4EA4\u901A\u65E0\u6CD5\u52A0\u8F7D\u3002\u5B9E\u65F6\u914D\u9001\u5730\u56FE\u4ECD\u53EF\u4F7F\u7528\u3002',
-      authFail:'Google \u4EA4\u901A\u76EE\u524D\u4E0D\u53EF\u7528\u3002\u5B9E\u65F6\u914D\u9001\u5730\u56FE\u4ECD\u53EF\u4F7F\u7528\u3002',
-      toGo:'\u8FD8\u9700\u7EA6 {t}',jam:'\u62E5\u5835 +{n} \u5206\u949F \u00B7 \u5171 {t}',noJam:'\u65E0\u62E5\u5835 \u00B7 {t}',
-      search:'\u641C\u7D22\u5730\u70B9\u2026',mapType:'\u5730\u56FE\u7C7B\u578B',def:'\u9ED8\u8BA4',sat:'\u536B\u661F',ter:'\u5730\u5F62',
-      street:'Street View',bldg:'\u7ACB\u4F53\u5EFA\u7B51',noStreet:'\u9644\u8FD1\u6CA1\u6709 Street View \u7167\u7247\u3002',openingLink:'正在 JD 中打开此链接…',pasteLink:'将此链接粘贴到 JD 应用搜索中 — 图钉会落在那里。',searching:'🔍 正在搜索…',noPlace:'未找到地点 — 请试试店名 + 地区，例如 Al Manhal Abu Dhabi',searchNet:'搜索需要网络 — 点击地图放置图钉。',blueLine:'已绘制蓝色路线。点击地图在那里放置图钉。',newPin:'📌 新图钉',pinNamePh:'图钉名称（可选）',savePin:'💾 保存图钉',addDelivery:'➕ 添加配送',deletePin:'🗑 删除图钉',addedDelivery:'✓ 已添加到配送',pinSaved:'✓ 图钉已保存',trafficFailClose:'Google 交通无法加载。请关闭此视图，使用实时配送地图。',zoomIn:'放大',zoomOut:'缩小',fullScreen:'全屏',backLive:'返回实时位置',searchBtn:'搜索'}
-  };
-  function hkT(key, vals){
-    var lang = ((document.documentElement && document.documentElement.lang) || 'en').slice(0,2);
-    var t = (HK_T[lang] && HK_T[lang][key]) || HK_T.en[key] || key;
-    if(vals) for(var k in vals) t = t.split('{'+k+'}').join(vals[k]);
-    return t;
-  }
   function keyReady() {
     return GOOGLE_MAPS_KEY && GOOGLE_MAPS_KEY.indexOf('__HK_') !== 0;
   }
@@ -310,13 +313,13 @@
      plate number only. One marker only, smooth glide; nose
      rotates heading-mapHeading, along the road like Google. */
   var FALLBACK_VAN = '<svg class="hk-van-top" width="48" height="87" viewBox="0 0 42 76" aria-hidden="true"><ellipse cx="21" cy="40" rx="17" ry="34" fill="rgba(15,23,42,.28)"/><rect x="1" y="13" width="6" height="13" rx="2" fill="#1f2937"/><rect x="35" y="13" width="6" height="13" rx="2" fill="#1f2937"/><rect x="1" y="51" width="6" height="13" rx="2" fill="#1f2937"/><rect x="35" y="51" width="6" height="13" rx="2" fill="#1f2937"/><rect x="5" y="3" width="32" height="70" rx="9" fill="#ffffff" stroke="#173a35" stroke-width="2"/><path d="M9 18 Q21 8 33 18 L32 27 L10 27 Z" fill="#263746"/><rect x="8" y="29" width="4" height="18" rx="2" fill="#9fc3cf"/><rect x="30" y="29" width="4" height="18" rx="2" fill="#9fc3cf"/><rect x="10" y="62" width="22" height="6" rx="2" fill="#9fc3cf"/><circle cx="11" cy="7" r="2.4" fill="#ffe58a"/><circle cx="31" cy="7" r="2.4" fill="#ffe58a"/><rect x="8" y="50" width="26" height="4" fill="#0b5fa5"/><text x="21" y="45" font-size="12" font-weight="900" fill="#0b5fa5" text-anchor="middle">JD</text></svg>';
-  function escA(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+  function escA(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');}
   function safeImgSrc(v){v=String(v||'');return /^(data:image\/|https:\/\/)/.test(v)?v:'';}
   function vanHtml(van){
     van=van||{};var src=safeImgSrc(van.src),photo=safeImgSrc(van.photo),car=String(van.car||'').slice(0,40);
     var nm=String(van.name||'').slice(0,40);
-    var mk=String(van.mark||'JD').slice(0,2).toUpperCase(); if(mk==='HK'||!mk)mk='JD';
-    return '<div class="hk-van-wrap"'+(van.offline?' style="opacity:.82;filter:grayscale(1)"':'')+'>'+FALLBACK_VAN.replace('>JD<','>'+escA(mk)+'<')+
+    var mk=String(van.mark||'JD').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase(); if(mk==='HK'||!mk)mk='JD';
+    return '<div class="hk-van-wrap"'+(van.offline?' style="opacity:.82;filter:grayscale(1)"':'')+'>'+FALLBACK_VAN.replace('>JD<','>'+mk+'<')+
       (nm?'<span class="hk-van-name"'+(van.offline?' style="background:#5b6570"':'')+'>'+escA(nm)+(van.offline?' ⚫':'')+'</span>':'')+
       (photo?'<img class="hk-van-photo" src="'+escA(photo)+'" alt="">':'')+
       (car?'<span class="hk-van-plate">'+escA(car)+'</span>':'')+'</div>';
@@ -413,15 +416,17 @@
      searches are aborted, every source has a short hard
      timeout, whole search caps at 6.5s. Google Places added v10.0. */
   var HK_SEARCH_CACHE={}, HK_SEARCH_CTLS=[];
-  function hkFetchJson(url,opts,ms){opts=opts||{};var ctl=null,timer=null;
+  function hkFetchJson(url,opts,ms,track){opts=opts||{};var ctl=null,timer=null;
     if(typeof AbortController!=='undefined'){ctl=new AbortController();opts.signal=ctl.signal;
-      HK_SEARCH_CTLS.push(ctl);
+      if(track)HK_SEARCH_CTLS.push(ctl); /* only search jobs: a new search must never abort route/jam fetches */
       timer=setTimeout(function(){try{ctl.abort();}catch(e){}},ms||3000);}
-    return fetch(url,opts).then(function(r){if(timer)clearTimeout(timer);
+    function done(){if(timer)clearTimeout(timer);
+      if(ctl){var i=HK_SEARCH_CTLS.indexOf(ctl);if(i>=0)HK_SEARCH_CTLS.splice(i,1);}}
+    return fetch(url,opts).then(function(r){done();
         if(!r.ok)throw new Error('http');return r.json();},
-      function(e){if(timer)clearTimeout(timer);throw e;});}
+      function(e){done();throw e;});}
   function hkRecentPlaces(){try{var a=JSON.parse(localStorage.getItem('jd_recent_places')||'[]');
-    return Array.isArray(a)?a:[];}catch(e){return[];}}
+    return (Array.isArray(a)?a:[]).filter(function(x){return x&&x.name&&isFinite(Number(x.lat))&&isFinite(Number(x.lng));});}catch(e){return[];}}
   function hkSaveRecentPlace(p){if(!p||!isFinite(p.lat)||!isFinite(p.lng))return;
     try{var a=hkRecentPlaces().filter(function(x){return hkNorm(x.name)!==hkNorm(p.name);});
       a.unshift({name:p.name,sub:p.sub||'',lat:p.lat,lng:p.lng,recent:1});
@@ -434,22 +439,27 @@
     if(!HK_SHARED_ON || typeof fetch!=='function') return;
     if(Date.now()-HK_SHARED_AT<60000 && HK_SHARED_CACHE.length) return;
     HK_SHARED_AT=Date.now();
-    fetch('https://hk-cosmetics-live-default-rtdb.firebaseio.com/live/jd-shared-places-v1.json')
+    fetch('https://hk-cosmetics-live-default-rtdb.firebaseio.com/live/jd-shared-places-v1.json',
+      { signal: (typeof AbortSignal!=='undefined' && AbortSignal.timeout) ? AbortSignal.timeout(10000) : undefined })
       .then(function(r){return r.ok?r.json():null;})
       .then(function(j){ var list=[];
         if(j&&typeof j==='object') Object.keys(j).forEach(function(k){var o=j[k];
-          if(o&&o.name&&isFinite(Number(o.lat))&&isFinite(Number(o.lng)))
-            list.push({id:k,name:String(o.name),lat:Number(o.lat),lng:Number(o.lng),
-              savedByName:String(o.savedByName||'')});});
+          if(o&&o.name&&isFinite(Number(o.lat))&&isFinite(Number(o.lng))&&
+             Number(o.lat)>22.4&&Number(o.lat)<26.6&&Number(o.lng)>51&&Number(o.lng)<56.6)
+            list.push({id:k,name:String(o.name).slice(0,80),lat:Number(o.lat),lng:Number(o.lng),
+              savedByName:String(o.savedByName||'').slice(0,40)});});
         HK_SHARED_CACHE=list;
         try{localStorage.setItem('jd_shared_places_v1',JSON.stringify(list));}catch(e){}
         hkSharedDrawAll();
       }).catch(function(){
-        try{HK_SHARED_CACHE=JSON.parse(localStorage.getItem('jd_shared_places_v1')||'[]');}catch(e){}
+        try{var _sc=JSON.parse(localStorage.getItem('jd_shared_places_v1')||'[]');
+          HK_SHARED_CACHE=Array.isArray(_sc)?_sc.filter(function(pl){return pl&&pl.name&&isFinite(Number(pl.lat))&&isFinite(Number(pl.lng))&&Number(pl.lat)>22.4&&Number(pl.lat)<26.6&&Number(pl.lng)>51&&Number(pl.lng)<56.6;}).map(function(pl){pl.lat=Number(pl.lat);pl.lng=Number(pl.lng);pl.name=String(pl.name).slice(0,80);return pl;}):[];}catch(e){}
       });
   }
   try{HK_SHARED_CACHE=JSON.parse(localStorage.getItem('jd_shared_places_v1')||'[]');
       if(!Array.isArray(HK_SHARED_CACHE))HK_SHARED_CACHE=[];}catch(e){HK_SHARED_CACHE=[];}
+  HK_SHARED_CACHE=HK_SHARED_CACHE.filter(function(pl){return pl&&pl.name&&isFinite(Number(pl.lat))&&isFinite(Number(pl.lng))&&Number(pl.lat)>22.4&&Number(pl.lat)<26.6&&Number(pl.lng)>51&&Number(pl.lng)<56.6;})
+    .map(function(pl){pl.lat=Number(pl.lat);pl.lng=Number(pl.lng);pl.name=String(pl.name).slice(0,80);return pl;});
   var HK_SHARED_MAPS=[];
   function hkSharedDrawAll(){
     HK_SHARED_MAPS.forEach(function(entry){
@@ -459,8 +469,8 @@
           zIndex:800,title:'⭐ '+pl.name,
           label:{text:'⭐',fontSize:'22px'}});
         var iw=new entry.maps.InfoWindow({content:'<strong>⭐ '+
-          String(pl.name).replace(/</g,'&lt;')+'</strong>'+
-          (pl.savedByName?'<br>Saved by '+String(pl.savedByName).replace(/</g,'&lt;'):'')});
+          escA(pl.name)+'</strong>'+
+          (pl.savedByName?'<br>'+escA(tt('savedBy',{name:pl.savedByName})):'')});
         m.addListener('click',function(){iw.open(entry.gmap,m);});
         return m;});
     });
@@ -490,12 +500,13 @@
      on this device. Real hard cap = Google Cloud quota. */
   function hkGooglePlaces(q,bias){
     if(!keyReady()||typeof fetch!=='function')return Promise.resolve([]);
-    try{var day=new Date().toISOString().slice(0,10);
-      var used=JSON.parse(localStorage.getItem('hk_places_day')||'{}');
-      if(used.day!==day)used={day:day,n:0};
+    q=String(q||'').slice(0,120); if(bias&&(!isFinite(Number(bias.lat))||!isFinite(Number(bias.lng))))bias=null;
+    try{var _d=new Date();var day=_d.getFullYear()+'-'+(_d.getMonth()+1)+'-'+_d.getDate();
+      var used=null;try{used=JSON.parse(localStorage.getItem('hk_places_day')||'{}');}catch(e2){used=null;}
+      if(!used||used.day!==day||!isFinite(Number(used.n)))used={day:day,n:0};
       if(used.n>=200)return Promise.resolve([]);
-      used.n++;localStorage.setItem('hk_places_day',JSON.stringify(used));}catch(e){}
-    var body={textQuery:q,regionCode:'AE',languageCode:'en',pageSize:8,
+      used.n++;try{localStorage.setItem('hk_places_day',JSON.stringify(used));}catch(e3){}}catch(e){}
+    var body={textQuery:q,regionCode:'AE',languageCode:TT_LANG,pageSize:8,
       locationBias:bias?{circle:{center:{latitude:bias.lat,longitude:bias.lng},radius:50000}}
         :{rectangle:{low:{latitude:22.4,longitude:51.0},high:{latitude:26.6,longitude:56.6}}}};
     return hkFetchJson('https://places.googleapis.com/v1/places:searchText',{
@@ -530,13 +541,13 @@
     if(HK_SHARED_ON){ hkSharedLoadT();
       HK_SHARED_CACHE.forEach(function(p){var n=hkNorm(p.name);
         if(core.every(function(w){return n.indexOf(w)>=0;}))
-          out.push({name:p.name,sub:'⭐ Shared customer'+(p.savedByName?' · saved by '+p.savedByName:''),
+          out.push({name:p.name,sub:tt('sharedCustomer')+(p.savedByName?' · '+tt('savedBy',{name:p.savedByName}):''),
             lat:p.lat,lng:p.lng,shared:1,sharedId:p.id});}); }
     if(out.length)emit(false);
     var jobs=[];
     /* Photon first: purpose-built autocomplete, usually <0.5s. */
     jobs.push(hkFetchJson('https://photon.komoot.io/api/?limit=8&lang=en&bbox=51.0,22.4,56.6,26.6&q='+
-        encodeURIComponent(q)+(bias?('&lat='+bias.lat+'&lon='+bias.lng):''),null,2500)
+        encodeURIComponent(q)+(bias?('&lat='+bias.lat+'&lon='+bias.lng):''),null,2500,true)
       .then(function(j){((j&&j.features)||[]).forEach(function(f){var p=f.properties||{},c=(f.geometry||{}).coordinates||[];
         if(p.countrycode&&p.countrycode!=='AE')return;
         var sub=[p.street,p.district,p.city,p.state].filter(Boolean).join(', ');
@@ -550,7 +561,7 @@
     if(q.length>=3){
       var vb=bias?('&viewbox='+(bias.lng-0.6)+','+(bias.lat+0.45)+','+(bias.lng+0.6)+','+(bias.lat-0.45)+'&bounded=0'):'';
       jobs.push(hkFetchJson('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ae&limit=6&addressdetails=1&dedupe=1&q='+
-          encodeURIComponent(q)+vb,null,3500)
+          encodeURIComponent(q)+vb,null,3500,true)
         .then(function(a){(a||[]).forEach(function(it){var parts=String(it.display_name||'').split(',');
           out.push({name:String(it.name||parts[0]||q).trim(),sub:parts.slice(1).join(',').trim(),lat:Number(it.lat),lng:Number(it.lon)});});
           emit(false);})
@@ -563,7 +574,7 @@
       var oq='[out:json][timeout:5];(node["name"~"'+rx+'",i](22.4,51.0,26.6,56.6);'+
         'way["name"~"'+rx+'",i](22.4,51.0,26.6,56.6););out center 8;';
       jobs.push(hkFetchJson('https://overpass-api.de/api/interpreter',{method:'POST',
-          headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(oq)},6000)
+          headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(oq)},6000,true)
         .then(function(j){((j&&j.elements)||[]).forEach(function(e){var t=e.tags||{};
           var la=e.lat!=null?e.lat:(e.center&&e.center.lat),lo=e.lon!=null?e.lon:(e.center&&e.center.lon);
           var sub=[t['addr:street'],t['addr:suburb'],t['addr:city']].filter(Boolean).join(', ');
@@ -575,7 +586,7 @@
     return Promise.race([Promise.all(jobs),cap]).then(function(){
       if(done)return hkRankPlaces(out.slice(),core,bias,q);done=true;
       var res=emit(true);
-      if(res.length)HK_SEARCH_CACHE[ck]={t:Date.now(),res:res};
+      if(res.length){HK_SEARCH_CACHE[ck]={t:Date.now(),res:res};var _ck=Object.keys(HK_SEARCH_CACHE);if(_ck.length>60)delete HK_SEARCH_CACHE[_ck[0]];}
       return res;});
   }
   /* v7.6 searched-place highlight: blue ring, NOT a pin, never
@@ -655,7 +666,7 @@
       if (d < bd) { bd = d; brx = ex; bry = ey; }
     }
     var rl = Math.hypot(brx, bry);
-    return !!(rl && (mvx * brx + mvy * bry) / (ml * rl) < -0.35);
+    return !!(rl >= 12 && (mvx * brx + mvy * bry) / (ml * rl) < -0.7); /* lane change/diagonal must not clear line (same as base map) */
   }
 
   /* v10.36 Jahid: jam area shows red but not HOW MANY minutes.
@@ -672,17 +683,18 @@
   function makeJamTime(parent, getCustomerEta) {
     var el = document.createElement('div');
     el.className = 'hk-jam-pill'; parent.appendChild(el);
-    var lastAt = 0, lastDest = null, lastOrigin = null, busy = false, deniedUntil = 0;
+    var lastAt = 0, lastDest = null, lastOrigin = null, busy = false, deniedUntil = 0, jamSeq = 0;
     function show(t) { el.textContent = t; el.style.display = 'block'; }
-    function osrmTotal(origin, dest) {
+    function osrmTotal(origin, dest, seq) {
       var url = 'https://router.project-osrm.org/route/v1/driving/' +
         origin.lng + ',' + origin.lat + ';' + dest.lng + ',' + dest.lat +
         '?overview=false&steps=false';
       hkFetchJson(url, null, 6000).then(function (j) {
+        if (seq != null && seq !== jamSeq) return; /* stale dest must not overwrite pill */
         busy = false;
         var d = j && j.routes && j.routes[0] && j.routes[0].duration;
-        if (d > 0) show('\uD83D\uDEA6 ' + hkT('toGo', { t: hkFmtMin(d) }));
-      }).catch(function () { busy = false; });
+        if (d > 0) show(tt('jamToGo',{t:hkFmtMin(d)}));
+      }).catch(function () { if (seq == null || seq === jamSeq) busy = false; });
     }
     return {
       hide: function () { el.style.display = 'none'; },
@@ -693,7 +705,7 @@
            getCustomerEta and keeps real time. */
         if (typeof getCustomerEta === 'function') {
           var cm = null; try { cm = getCustomerEta(); } catch (e) {}
-          if (cm != null && cm > 0) show('\uD83D\uDEA6 ' + hkT('toGo', { t: hkFmtMin(cm * 60) }));
+          if (cm != null && cm > 0) show(tt('jamToGo',{t:hkFmtMin(cm * 60)}));
           else el.style.display = 'none';
           return;
         }
@@ -705,7 +717,8 @@
         var originMoved = !lastOrigin || hkDistToRouteM(origin, [lastOrigin]) > 500;
         if (busy || (!destMoved && !originMoved && now - lastAt < 120000)) return;
         if (!destMoved && now - lastAt < 30000) return; /* hard floor */
-        busy = true; lastAt = now;
+        busy = true; lastAt = now; var myJamSeq = ++jamSeq;
+        setTimeout(function(){ busy = false; }, 12000); /* Directions callback lost: pill must not freeze */
         lastDest = { lat: dest.lat, lng: dest.lng };
         lastOrigin = { lat: origin.lat, lng: origin.lng };
         if (maps && maps.DirectionsService && now >= deniedUntil) {
@@ -716,24 +729,25 @@
               drivingOptions: { departureTime: new Date(),
                 trafficModel: (maps.TrafficModel && maps.TrafficModel.BEST_GUESS) || 'bestguess' }
             }, function (res, status) {
+              if (myJamSeq !== jamSeq) return; /* stale Directions answer */
               var leg = res && res.routes && res.routes[0] && res.routes[0].legs && res.routes[0].legs[0];
               if (status === 'OK' && leg && leg.duration_in_traffic) {
                 busy = false;
                 var total = leg.duration_in_traffic.value;
                 var normal = leg.duration ? leg.duration.value : total;
                 var delay = Math.round((total - normal) / 60);
-                show('\uD83D\uDEA6 ' + (delay >= 2
-                  ? hkT('jam', { n: delay, t: hkFmtMin(total) })
-                  : hkT('noJam', { t: hkFmtMin(total) })));
+                show(delay >= 2
+                  ? tt('jamPlus',{d:delay,t:hkFmtMin(total)})
+                  : tt('noJam',{t:hkFmtMin(total)}));
               } else {
                 deniedUntil = Date.now() + 600000; /* API off: don't hammer */
-                osrmTotal(origin, dest);
+                osrmTotal(origin, dest, myJamSeq);
               }
             });
             return;
           } catch (e) { deniedUntil = now + 600000; }
         }
-        osrmTotal(origin, dest);
+        osrmTotal(origin, dest, myJamSeq);
       }
     };
   }
@@ -761,7 +775,7 @@
           String(q).match(/[?&](?:ll|q|query|destination)=(-?\d+\.\d+),(-?\d+\.\d+)/)||
           String(q).match(/^geo:(-?\d+\.\d+),(-?\d+\.\d+)/);
     if(m){var la=parseFloat(m[1]),lo=parseFloat(m[2]);
-      if(isFinite(la)&&isFinite(lo)&&!(la===0&&lo===0))return {lat:la,lng:lo,name:''};}
+      if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&!(la===0&&lo===0))return {lat:la,lng:lo,name:''};}
     var pm=String(q).toUpperCase().match(/([23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{2,3})/);
     if(pm){var d=hkPlusDecode(pm[1]);if(d)return {lat:d.lat,lng:d.lng,name:pm[1]};}
     return null;
@@ -772,9 +786,7 @@
   }
   function makeSearch(parent,onPlace,getBias){
     var wrap=document.createElement('div');wrap.className='hk-gsearch';
-    wrap.innerHTML='<input type="search"><button type="button">🔍</button><div class="hk-gsearch-res"></div>';
-    wrap.querySelector('button').setAttribute('aria-label',hkT('searchBtn'));
-    var _si=wrap.querySelector('input'); _si.placeholder=hkT('search'); _si.setAttribute('aria-label',hkT('search'));
+    wrap.innerHTML='<input type="search" placeholder="'+escA(tt('searchPh'))+'" aria-label="'+escA(tt('searchPh'))+'"><button type="button" aria-label="'+escA(tt('search'))+'">🔍</button><div class="hk-gsearch-res"></div>';
     parent.appendChild(wrap);
     var input=wrap.querySelector('input'),resBox=wrap.querySelector('.hk-gsearch-res'),seq=0,timer=null;
     function showMsg(t){resBox.innerHTML='';var d=document.createElement('div');d.className='hk-gsearch-msg';d.textContent=t;resBox.appendChild(d);resBox.style.display='block';}
@@ -782,7 +794,7 @@
       res.forEach(function(p){var b=document.createElement('button');b.type='button';b.className='hk-gsearch-item';
         var t=document.createElement('span');t.className='hk-gs-t';t.textContent=(p.shared?'⭐ ':(p.recent?'🕘 ':'📍 '))+p.name;
         var s=document.createElement('span');s.className='hk-gs-s';
-        s.textContent=(bias?Math.round(hkDistKm(bias,p))+' km · ':'')+(p.sub||'UAE');
+        s.textContent=(bias?((hkDistKm(bias,p)<1?Math.round(hkDistKm(bias,p)*1000)+' m':(Math.round(hkDistKm(bias,p)*10)/10)+' km')+' · '):'')+(p.sub||'UAE');
         b.appendChild(t);b.appendChild(s);
         b.addEventListener('click',function(){resBox.style.display='none';input.value=p.name;
           hkSaveRecentPlace(p);
@@ -795,24 +807,24 @@
         if(lp){resBox.style.display='none';try{input.blur();}catch(e){}
           onPlace(lp.lat,lp.lng,lp.name);return;}
         if(window.parent&&window.parent!==window){
-          showMsg(hkT('openingLink'));
+          showMsg(tt('openingLink'));
           try{window.parent.postMessage({type:'hk-map-link',url:q},'*');}catch(e){}
           return;
         }
-        showMsg(hkT('pasteLink'));
+        showMsg(tt('pasteLink'));
         return;
       }
       var my=++seq;
       /* keep old suggestions on screen (Google-style, no flicker);
          "Searching…" only when nothing is showing yet */
-      if(!resBox.querySelector('.hk-gsearch-item'))showMsg(hkT('searching'));
+      if(!resBox.querySelector('.hk-gsearch-item'))showMsg(tt('searching'));
       var bias=null;try{bias=getBias?getBias():null;}catch(e){}
       hkSearchPlaces(q,bias,function(res,final){
         if(my!==seq)return;
         if(res.length){renderRes(res,bias);return;}
-        if(final)showMsg(hkT('noPlace'));
+        if(final)showMsg(tt('noPlace'));
       }).catch(function(){if(my===seq&&!resBox.querySelector('.hk-gsearch-item'))
-        showMsg(hkT('searchNet'));});}
+        showMsg(tt('searchOffline'));});}
     wrap.querySelector('button').addEventListener('click',go);
     input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(timer)clearTimeout(timer);go();}});
     input.addEventListener('input',function(){if(timer)clearTimeout(timer);
@@ -838,19 +850,16 @@
   function makeLayers(parent, maps, state, onMsg, panelParent) {
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'hk-layers-btn'; btn.textContent = '🗺️';
-    btn.title = hkT('mapType'); btn.setAttribute('aria-label', hkT('mapType'));
+    btn.title = tt('mapType'); btn.setAttribute('aria-label', tt('mapType'));
     var panel = document.createElement('div');
     panel.className = 'hk-layers-panel';
-    panel.innerHTML = '<div style="padding:2px 8px 6px"></div>' +
-      '<button type="button" data-t="default">🗺️ </button>' +
-      '<button type="button" data-t="satellite">🛰️ </button>' +
-      '<button type="button" data-t="terrain">⛰️ </button>' +
-      '<button type="button" data-t="traffic">🚦 </button>' +
-      '<button type="button" data-t="streetview">🧍 </button>' +
-      '<button type="button" data-t="buildings">🏢 </button>';
-    panel.children[0].textContent = hkT('mapType');
-    var _lb = { default:'def', satellite:'sat', terrain:'ter', traffic:'traffic', streetview:'street', buildings:'bldg' };
-    panel.querySelectorAll('button').forEach(function(b){ b.appendChild(document.createTextNode(hkT(_lb[b.getAttribute('data-t')]))); });
+    panel.innerHTML = '<div style="padding:2px 8px 6px">' + escA(tt('mapType')) + '</div>' +
+      '<button type="button" data-t="default">' + escA(tt('mapDefault')) + '</button>' +
+      '<button type="button" data-t="satellite">' + escA(tt('mapSatellite')) + '</button>' +
+      '<button type="button" data-t="terrain">' + escA(tt('mapTerrain')) + '</button>' +
+      '<button type="button" data-t="traffic">' + escA(tt('mapTraffic')) + '</button>' +
+      '<button type="button" data-t="streetview">' + escA(tt('mapStreetView')) + '</button>' +
+      '<button type="button" data-t="buildings">' + escA(tt('mapBuildings')) + '</button>';
     function mark() {
       panel.querySelectorAll('button').forEach(function (b) {
         var t = b.getAttribute('data-t');
@@ -896,7 +905,7 @@
                 { location: c, radius: 150 }, function (data, status) {
                   if (status === 'OK' && data && data.location) {
                     pano.setPano(data.location.pano); showPano();
-                  } else if (onMsg) onMsg(hkT('noStreet'));
+                  } else if (onMsg) onMsg(tt('streetViewNone'));
                 });
             } else if (pano) { pano.setPosition(c); showPano(); }
           }
@@ -1630,9 +1639,9 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'hk-traffic-btn';
-    button.textContent = '🚦 ' + hkT('traffic');
-    button.title = hkT('show');
-    button.setAttribute('aria-label', hkT('show'));
+    button.textContent = tt('mapTraffic');
+    button.title = tt('trafficShow');
+    button.setAttribute('aria-label', tt('trafficShow'));
     button.setAttribute('aria-pressed', 'false');
 
     var overlay = document.createElement('div');
@@ -1640,6 +1649,10 @@
     overlay.setAttribute('aria-label', 'Google live traffic map');
 
     var message = document.createElement('div');
+    var msgTimer2 = null;
+    function showMsg2(t, ms){ message.textContent = t; message.classList.add('hk-show');
+      if (msgTimer2) clearTimeout(msgTimer2);
+      msgTimer2 = setTimeout(function(){ message.classList.remove('hk-show'); }, ms || 6000); }
     message.className = 'hk-traffic-msg';
     message.setAttribute('role', 'status');
 
@@ -1733,17 +1746,17 @@
     recenterBtn.type = 'button';
     recenterBtn.className = 'hk-traffic-recenter';
     recenterBtn.textContent = '◎';
-    recenterBtn.title = hkT('backLive');
-    recenterBtn.setAttribute('aria-label', hkT('backLive'));
+    recenterBtn.title = tt('backLive');
+    recenterBtn.setAttribute('aria-label', tt('backLive'));
     var ctlStack = document.createElement('div');
     ctlStack.className = 'hk-ctl-stack';
     container.appendChild(ctlStack);
     var fsBtn = document.createElement('button');
     fsBtn.type='button'; fsBtn.className='hk-traffic-fs'; fsBtn.textContent='⛶';
-    fsBtn.title=hkT('fullScreen'); fsBtn.setAttribute('aria-label',hkT('fullScreen'));
+    fsBtn.title=tt('fullScreen'); fsBtn.setAttribute('aria-label',tt('fullScreen'));
     fsBtn.classList.add('hk-show'); /* customer/panel: always visible */
-    var zinBtn=document.createElement('button'); zinBtn.type='button'; zinBtn.className='hk-traffic-zoom'; zinBtn.textContent='+'; zinBtn.title=hkT('zoomIn'); zinBtn.setAttribute('aria-label',hkT('zoomIn'));
-    var zoutBtn=document.createElement('button'); zoutBtn.type='button'; zoutBtn.className='hk-traffic-zoom'; zoutBtn.textContent='−'; zoutBtn.title=hkT('zoomOut'); zoutBtn.setAttribute('aria-label',hkT('zoomOut'));
+    var zinBtn=document.createElement('button'); zinBtn.type='button'; zinBtn.className='hk-traffic-zoom'; zinBtn.textContent='+'; zinBtn.title=tt('zoomIn'); zinBtn.setAttribute('aria-label',tt('zoomIn'));
+    var zoutBtn=document.createElement('button'); zoutBtn.type='button'; zoutBtn.className='hk-traffic-zoom'; zoutBtn.textContent='−'; zoutBtn.title=tt('zoomOut'); zoutBtn.setAttribute('aria-label',tt('zoomOut'));
     function zoomBtn(d){ if(!googleState) return; userZoomed=true; if(turnZoom) turnZoom.userZoom();
       var _z=(googleState.map.getZoom()||LIVE_ZOOM)+d;
       /* v10.36 Jahid: after rotate/move away, +/- zoom did not
@@ -1762,7 +1775,7 @@
     ctlStack.appendChild(recenterBtn);
     var closeBtn = document.createElement('button');
     closeBtn.type='button'; closeBtn.className='hk-traffic-close'; closeBtn.textContent='✕';
-    closeBtn.title=hkT('back'); closeBtn.setAttribute('aria-label',hkT('back'));
+    closeBtn.title=tt('backMap'); closeBtn.setAttribute('aria-label',tt('backMap'));
     ctlStack.appendChild(closeBtn);
     closeBtn.addEventListener('click', function(){ setVisible(false); });
     fsBtn.addEventListener('click', function(){
@@ -1826,7 +1839,7 @@
     function vanFromDom() {
       var wrap = container.querySelector('.hk-van-wrap'); if (!wrap) return null;
       var imgs = wrap.querySelectorAll('img'), plate = wrap.querySelector('.hk-van-plate');
-      return { src: imgs[0] ? imgs[0].src : '', photo: imgs[1] ? imgs[1].src : '',
+      return { src: '', photo: imgs[0] ? imgs[0].src : '', /* base van = SVG + ONE photo img: photo was read as src and dropped */
         car: plate ? plate.textContent.trim() : '' };
     }
     var camCur = null, camLastT = 0;
@@ -1909,8 +1922,8 @@
       container.classList.toggle('hk-traffic-open', on);
       overlay.classList.toggle('hk-show', on);
       button.classList.toggle('hk-on', on);
-      button.textContent = (on ? '✕ ' : '🚦 ') + hkT('traffic');
-      button.title = on ? hkT('back') : hkT('show');
+      button.textContent = on ? '✕ ' + tt('mapTraffic').replace(/^\S+\s/, '') : tt('mapTraffic');
+      button.title = on ? tt('backMap') : tt('trafficShow');
       button.setAttribute('aria-label', button.title);
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       recenterBtn.classList.toggle('hk-show', on && !follow);
@@ -1937,13 +1950,13 @@
     document.addEventListener('hk-google-auth-failure', function () {
       if (!visible) return;
       setVisible(false);
-      showMessage(hkT('authFail'));
+      showMessage(tt('trafficUnavailable'));
     });
 
     function openTraffic() {
       if (visible || button.disabled) return;
       button.disabled = true;
-      button.textContent = '🚦 ' + hkT('loading');
+      button.textContent = tt('trafficLoading');
       loadGoogle().then(function (maps) {
         if (!googleState) {
           var v0 = liveView(map, opts);
@@ -1984,7 +1997,7 @@
       }).catch(function () {
         button.disabled = false;
         setVisible(false);
-        showMessage(hkT('loadFail'));
+        showMessage(tt('trafficUnavailable'));
       });
     }
     button.addEventListener('click', function () {
@@ -2025,7 +2038,7 @@
             if (routeDrawer) routeDrawer.update([], [], { clear: true }); /* v10.54 reached: explicit erase */
             return;
           }
-          if (searchRoutePts && !searchRouteBusy &&
+          if (searchRoutePts && !searchRouteBusy && Date.now() - searchRouteAt > 4000 &&
               (hkDistToRouteM(_sv, searchRoutePts, 15) > 15 || /* v10.40 first tick off road, no 800ms wait */
                hkRouteOpposite(_sv, searchPrevPos, searchRoutePts))) { /* v10.43 nose opposite: redraw now */
             drawSearchRoute(); /* v10.54 keep old line until new road line lands, never blank */
@@ -2057,17 +2070,17 @@
     container.parentNode.appendChild(ctlStack2);
     var fsBtn2 = document.createElement('button');
     fsBtn2.type='button'; fsBtn2.className='hk-traffic-fs hk-show'; fsBtn2.textContent='⛶';
-    fsBtn2.title=hkT('fullScreen'); fsBtn2.setAttribute('aria-label',hkT('fullScreen'));
+    fsBtn2.title=tt('fullScreen'); fsBtn2.setAttribute('aria-label',tt('fullScreen'));
     var zoomFn2=null;
-    var zinBtn2=document.createElement('button'); zinBtn2.type='button'; zinBtn2.className='hk-traffic-zoom'; zinBtn2.textContent='+'; zinBtn2.title=hkT('zoomIn'); zinBtn2.setAttribute('aria-label',hkT('zoomIn'));
-    var zoutBtn2=document.createElement('button'); zoutBtn2.type='button'; zoutBtn2.className='hk-traffic-zoom'; zoutBtn2.textContent='−'; zoutBtn2.title=hkT('zoomOut'); zoutBtn2.setAttribute('aria-label',hkT('zoomOut'));
+    var zinBtn2=document.createElement('button'); zinBtn2.type='button'; zinBtn2.className='hk-traffic-zoom'; zinBtn2.textContent='+'; zinBtn2.title=tt('zoomIn'); zinBtn2.setAttribute('aria-label',tt('zoomIn'));
+    var zoutBtn2=document.createElement('button'); zoutBtn2.type='button'; zoutBtn2.className='hk-traffic-zoom'; zoutBtn2.textContent='−'; zoutBtn2.title=tt('zoomOut'); zoutBtn2.setAttribute('aria-label',tt('zoomOut'));
     zinBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(1); });
     zoutBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(-1); });
     ctlStack2.appendChild(zinBtn2); ctlStack2.appendChild(zoutBtn2);
     ctlStack2.appendChild(fsBtn2);
     var closeBtn2 = document.createElement('button');
     closeBtn2.type='button'; closeBtn2.className='hk-traffic-close'; closeBtn2.textContent='✕';
-    closeBtn2.title=hkT('back'); closeBtn2.setAttribute('aria-label',hkT('back'));
+    closeBtn2.title=tt('backMap'); closeBtn2.setAttribute('aria-label',tt('backMap'));
     ctlStack2.appendChild(closeBtn2);
     fsBtn2.addEventListener('click', function(){
       try{ window.parent.postMessage({ type:'hk-traffic-fullscreen' }, '*'); }catch(e){}
@@ -2080,9 +2093,12 @@
       try{ window.parent.postMessage({ type:'hk-traffic-close' }, '*'); }catch(e){}
     });
     container.__hkStandalone = loadGoogle().then(function (maps) {
+      var _vLat = Number(view && view.lat), _vLng = Number(view && view.lng);
+      if (!isFinite(_vLat) || Math.abs(_vLat) > 90 || (_vLat === 0 && _vLng === 0)) _vLat = 25.27;
+      if (!isFinite(_vLng) || Math.abs(_vLng) > 180 || (_vLat === 25.27 && _vLng === 0)) _vLng = 55.35;
       var state = createGoogleMap(maps, container, {
-        lat: Number(view && view.lat) || 25.27,
-        lng: Number(view && view.lng) || 55.35,
+        lat: _vLat,
+        lng: _vLng,
         zoom: TRAFFIC_ZOOM,
         heading: normalizeHeading(view && view.heading)
       });
@@ -2097,10 +2113,7 @@
       var lastManualAt2 = 0;
       try { state.map.setOptions({ draggable: true, gestureHandling: 'greedy' }); } catch (e) {}
       var gesture2 = { touching: false };
-      var lastPos = {
-        lat: Number(view && view.lat) || 25.27,
-        lng: Number(view && view.lng) || 55.35
-      };
+      var lastPos = { lat: _vLat, lng: _vLng };
       var lastHeading2 = normalizeHeading(view && view.heading);
       var dot2 = makeVan(maps, state.map, lastPos, view && view.heading);
       /* v10.8: no real GPS yet = no van drawn at the Dubai default.
@@ -2156,23 +2169,20 @@
         /* v10.30 blue line van -> searched place at once */
         searchRouteDest2 = { lat: lat, lng: lng, name: name || '' };
         searchRoutePts2 = null; searchPrevPos2 = null; drawSearchRoute2();
-        message.textContent = (name ? name + ' — ' : '') + hkT('blueLine');
-        message.classList.add('hk-show');
-        setTimeout(function () { message.classList.remove('hk-show'); }, 6000);
+        showMsg2((name ? name + ' — ' : '') + tt('blueLine'), 6000);
       }, function(){ return lastPos; });
       hkSharedRegister(maps, state.map);
       var routeDrawer2 = makeRouteDrawer(maps, state.map);
       var layersCtl2 = makeLayers(ctlStack2, maps, state, function (t) {
-        message.textContent = t; message.classList.add('hk-show');
-        setTimeout(function () { message.classList.remove('hk-show'); }, 5000);
+        showMsg2(t, 5000);
       }, container.parentNode);
       ctlStack2.insertBefore(layersCtl2.btn, fsBtn2);
       var recenter2 = document.createElement('button');
       recenter2.type = 'button';
       recenter2.className = 'hk-traffic-recenter';
       recenter2.textContent = '◎';
-      recenter2.title = hkT('backLive');
-      recenter2.setAttribute('aria-label', hkT('backLive'));
+      recenter2.title = tt('backLive');
+      recenter2.setAttribute('aria-label', tt('backLive'));
       ctlStack2.insertBefore(recenter2, fsBtn2); /* serial: layers/recenter/fs/X, 12px gaps */
       function setFollow2(on) {
         if (on) manualPan2 = false; /* v10.2 only ◎/recenter ends manual pan */
@@ -2226,19 +2236,14 @@
       var pinMarker = null, pinPos = null, pinClickAt = 0;
       var pinCard = document.createElement('div');
       pinCard.className = 'hk-pin-card';
-      pinCard.innerHTML = '<div style="font-weight:800">📌 New pin</div>' +
-        '<input type="text" placeholder="Pin name (optional)" />' +
+      pinCard.innerHTML = '<div style="font-weight:800">' + escA(tt('newPin')) + '</div>' +
+        '<input type="text" maxlength="80" placeholder="' + escA(tt('pinNamePh')) + '" />' +
         '<div class="hk-pin-row">' +
-        '<button type="button" class="hk-pin-save">💾 Save pin</button>' +
-        '<button type="button" class="hk-pin-del">➕ Add delivery</button>' +
+        '<button type="button" class="hk-pin-save">' + escA(tt('savePin')) + '</button>' +
+        '<button type="button" class="hk-pin-del">' + escA(tt('addDelivery')) + '</button>' +
         '<button type="button" class="hk-pin-cancel">✕</button></div>' +
-        '<div class="hk-pin-row" style="margin-top:8px"><button type="button" class="hk-pin-delete" style="background:#c62828;color:#fff">🗑 Delete pin</button></div>' +
+        '<div class="hk-pin-row" style="margin-top:8px"><button type="button" class="hk-pin-delete" style="background:#c62828;color:#fff">' + escA(tt('deletePin')) + '</button></div>' +
         '<div class="hk-pin-done" style="display:none;color:#0b5fa5;font-weight:800;margin-top:8px"></div>';
-      pinCard.children[0].textContent = hkT('newPin');
-      pinCard.querySelector('input').placeholder = hkT('pinNamePh');
-      pinCard.querySelector('.hk-pin-save').textContent = hkT('savePin');
-      pinCard.querySelector('.hk-pin-del').textContent = hkT('addDelivery');
-      pinCard.querySelector('.hk-pin-delete').textContent = hkT('deletePin');
       container.parentNode.appendChild(pinCard);
       var pinInput = pinCard.querySelector('input');
       var pinDone = pinCard.querySelector('.hk-pin-done');
@@ -2258,9 +2263,9 @@
         pinPos = { lat: lat, lng: lng }; pinPos.at = Date.now();
         if (!pinMarker) {
           pinMarker = new maps.Marker({ map: state.map, position: pinPos,
-            zIndex: 1000, title: hkT('newPin') });
+            zIndex: 1000, title: tt('newPin') });
         } else { pinMarker.setPosition(pinPos); pinMarker.setMap(state.map); }
-        if (name && pinInput) pinInput.value = name;
+        if (pinInput) pinInput.value = name || ''; /* old pin name must not ride to a new pin */
         pinDone.style.display = 'none';
         pinCard.classList.add('hk-show');
         /* exact tap point stays visible; camera does not move */
@@ -2272,9 +2277,8 @@
         pinSent[kind] = true;
         try { window.parent.postMessage({ type: kind,
           lat: pinPos.lat, lng: pinPos.lng,
-          name: pinInput.value.trim() }, '*'); } catch (e) {}
-        pinDone.textContent = kind === 'hk-traffic-pin-delivery'
-          ? hkT('addedDelivery') : hkT('pinSaved');
+          name: pinInput.value.trim().slice(0, 80) }, '*'); } catch (e) {}
+        pinDone.textContent = tt(kind === 'hk-traffic-pin-delivery' ? 'addedDelivery' : 'pinSaved');
         pinDone.style.display = 'block';
       }
       pinCard.querySelector('.hk-pin-save').addEventListener('click', function () { sendPin('hk-traffic-pin-save'); });
@@ -2379,7 +2383,7 @@
               searchRouteDest2 = null; searchRoutePts2 = null; searchRouteSeq2++; searchRouteBusy2 = false;
               if (jamTime2) jamTime2.hide();
               routeDrawer2.update([], [], { clear: true }); /* v10.54 reached searched place */
-            } else if (searchRoutePts2 && !searchRouteBusy2 &&
+            } else if (searchRoutePts2 && !searchRouteBusy2 && Date.now() - searchRouteAt2 > 4000 &&
                 (hkDistToRouteM(_cur2, searchRoutePts2, 15) > 15 || /* v10.40 first tick, no wait */
                  hkRouteOpposite(_cur2, searchPrevPos2, searchRoutePts2))) { /* v10.43 nose opposite: redraw now */
               drawSearchRoute2(); /* v10.54 keep old line until new road line lands */ /* other road / nose direction: line follows fast */
@@ -2468,7 +2472,7 @@
       }, 700);
       return state;
     }).catch(function () {
-      message.textContent = hkT('trafficFailClose');
+      message.textContent = tt('trafficFail');
       message.classList.add('hk-show');
       return null;
     });

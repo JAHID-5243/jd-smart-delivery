@@ -1693,7 +1693,7 @@
       var key = d + '|' + p.id;
       if(hkHistBackfillDone[key]) return;
       hkHistBackfillDone[key] = 1;
-      var url = HK_FIREBASE_BASE + '/live/hk-history-v1/' + d + '/' + encodeURIComponent(p.id) + '.json';
+      var url = HK_FIREBASE_BASE + '/live/hk-history-v1/' + d + '/' + encodeURIComponent(p.id) + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '');
       fetch(url).then(function(r){ return r.ok ? r.json() : null; })
         .then(function(existing){
           if(existing) return;
@@ -1754,7 +1754,7 @@
       return;
     }
     box.style.display = ''; box.textContent = '…';
-    fetch(HK_FIREBASE_BASE + '/live/hk-history-v1/' + date + '.json')
+    fetch(HK_FIREBASE_BASE + '/live/hk-history-v1/' + date + '.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(obj){ hkHistRows(date, (obj && typeof obj === 'object') ? obj : {}); })
       .catch(function(){ hkHistRows(date, {}); });
@@ -1815,7 +1815,7 @@
     if(window.HKTraffic) HKTraffic.attach(map, document.getElementById('fleetMap'), { sharedPlaces: true, fleet: true, getFleet: function(){ var now=Date.now(); return lastPeople.filter(function(q){ return q && q.id && hkCoords(q); }).map(function(q){ return { id:q.id, lat:q.lat, lng:q.lng, heading:(personHeading[q.id]!=null?personHeading[q.id]:q.heading), online:isConnected(q,now), name:q.name||q.id, photo:q.photo||'', car:q.carNumber||'' }; }); } /* v9.9 ALL drivers incl Live OFF/offline, grey */, getLive: function(){ var p=null,now=Date.now(); for(var i=0;i<lastPeople.length;i++){ var q=lastPeople[i]; if(typeof q.lat!=='number'||typeof q.lng!=='number') continue; if(followId && q.id===followId){p=q;break;} if(!p && q.delivering && isConnected(q,now)) p=q; } if(!p) for(var j=0;j<lastPeople.length;j++){ var r=lastPeople[j]; if(typeof r.lat==='number'&&typeof r.lng==='number'&&isConnected(r,now)){p=r;break;} } if(!p) for(var k=0;k<lastPeople.length;k++){ var u=lastPeople[k]; if(typeof u.lat==='number'&&typeof u.lng==='number'){p=u;break;} } return p ? {lat:p.lat,lng:p.lng,heading:(personHeading[p.id]!=null?personHeading[p.id]:p.heading),speed:p.speedKmh,van:{photo:p.photo||'',car:p.carNumber||''}} : null; } }); /* v9.2 jam van always: selected > delivering > online > any */
     /* v8.4 shared customer places: orange stars on panel map */
     (function(){ var sharedMk={}; function loadShared(){
-      fetch(HK_FIREBASE_BASE + '/live/jd-shared-places-v1.json').then(function(r){return r.ok?r.json():null;})
+      fetch(HK_FIREBASE_BASE + '/live/jd-shared-places-v1.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : '')).then(function(r){return r.ok?r.json():null;})
       .then(function(j){ if(!j||typeof j!=='object') return;
         Object.keys(j).forEach(function(k){ var o=j[k]; if(!o||!o.name||sharedMk[k]) return;
           var html='<div style="text-align:center;pointer-events:none;"><div style="font-size:28px;line-height:1;">⭐</div>'+
@@ -2125,7 +2125,7 @@
       });
     });
     var jobs = Object.keys(driverByToken).map(function(token){
-      return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json')
+      return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''))
         .then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); return r.json(); })
         .then(function(chatObj){
           var msgs = sortedChatMsgs(chatObj);
@@ -2146,7 +2146,7 @@
     if(!text || input._hkSending) return Promise.resolve();
     input._hkSending = true; input.value = '';
     chatDrafts[token] = '';
-    return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json', {
+    return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json' + (idToken ? '?auth=' + encodeURIComponent(idToken) : ''), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: 'gm', text: text, ts: Date.now(), lang: panelLang })
     }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); input._hkSending = false; return refreshChats(); }).catch(function(){ input._hkSending = false; if(!input.value){ input.value = text; chatDrafts[token] = text; } });
@@ -2253,6 +2253,7 @@
      and fleet fields are siblings and survive. */
   var alertSig = null;
   var alertSeenTs = {};   /* driverId -> newest alert ts already beeped/baselined */
+  var alertLastBeep = 0;  /* repeat beep while an active alert is unresolved */
   var alertBaselineDone = false;
   function alertList(people){
     var out = [];
@@ -2304,17 +2305,24 @@
     var box = document.getElementById('alertBox');
     if(!box) return;
     var list = alertList(people);
-    /* Beep once per NEW active alert. The first render only
-       baselines (an alert already there at sign-in is shown
-       flashing, but the beep is for alerts arriving while the
-       panel is open). Test alerts never beep. */
-    var beep = false;
+    /* Beep for a NEW active alert, for one already present at
+       sign-in, and repeat every 60 s until resolved.
+       Test alerts never beep. */
+    var beep = false, hasActive = false;
     list.forEach(function(item){
       var id = item.person.id, ts = item.alert.ts || 0;
-      if(alertBaselineDone && item.alert.status === 'active' &&
-         ts > (alertSeenTs[id] || 0)) beep = true;
+      if(item.alert.status === 'active'){
+        hasActive = true;
+        /* Safety: an active alert already present at sign-in also
+           beeps (baseline must not silence a real accident), and
+           the beep repeats every 60 s until the GM resolves it —
+           one missed beep must not mean a missed accident. */
+        if(ts > (alertSeenTs[id] || 0)) beep = true;
+      }
       if(ts > (alertSeenTs[id] || 0)) alertSeenTs[id] = ts;
     });
+    if(hasActive && Date.now() - alertLastBeep >= 60000) beep = true;
+    if(beep) alertLastBeep = Date.now();
     /* Baseline only on the first render that actually has fleet
        data — the empty pre-poll render must not make pre-existing
        alerts look "new" (and beep) when they first load. */
