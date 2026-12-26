@@ -576,6 +576,18 @@
         '<button type="button" data-t="traffic">🚦 Traffic</button>'+
         '<button type="button" data-t="streetview">🧍 Street View</button>'+
         '<button type="button" data-t="buildings">🏢 Raised buildings</button>';
+      var LBL={en:['Map type','🗺️ Default','🛰️ Satellite','⛰️ Terrain','🚦 Traffic','🧍 Street View','🏢 Raised buildings'],
+        bn:['Map-এর ধরন','🗺️ সাধারণ','🛰️ স্যাটেলাইট','⛰️ ভূখণ্ড','🚦 ট্রাফিক','🧍 Street View','🏢 উঁচু ভবন'],
+        ar:['نوع الخريطة','🗺️ الافتراضي','🛰️ قمر صناعي','⛰️ التضاريس','🚦 المرور','🧍 Street View','🏢 مبانٍ مرتفعة'],
+        hi:['Map का प्रकार','🗺️ सामान्य','🛰️ सैटेलाइट','⛰️ भूभाग','🚦 ट्रैफ़िक','🧍 Street View','🏢 ऊँची इमारतें'],
+        ml:['Map തരം','🗺️ സാധാരണ','🛰️ സാറ്റലൈറ്റ്','⛰️ ഭൂപ്രദേശം','🚦 ട്രാഫിക്','🧍 Street View','🏢 ഉയർന്ന കെട്ടിടങ്ങൾ'],
+        zh:['地图类型','🗺️ 默认','🛰️ 卫星','⛰️ 地形','🚦 交通','🧍 Street View','🏢 立体建筑']};
+      function relabel(){
+        var L=LBL[(document.documentElement.lang||'en').slice(0,2)]||LBL.en;
+        btn.title=L[0]; btn.setAttribute('aria-label',L[0]);
+        if(panel.children[0]) panel.children[0].textContent=L[0];
+        panel.querySelectorAll('button').forEach(function(b,i){ b.textContent=L[i+1]||b.textContent; });
+      }
       function mark(){
         var cur=self.hkMapType||'default';
         panel.querySelectorAll('button').forEach(function(b){
@@ -583,7 +595,7 @@
             (b.getAttribute('data-t')==='buildings'&&!!self.hkBuildings));
         });
       }
-      btn.addEventListener('click',function(e){ e.stopPropagation(); panel.classList.toggle('hk-show'); mark(); });
+      btn.addEventListener('click',function(e){ e.stopPropagation(); relabel(); panel.classList.toggle('hk-show'); mark(); });
       panel.querySelectorAll('button').forEach(function(b){
         b.addEventListener('click',function(e){ e.stopPropagation();
           self.hkSetMapType(b.getAttribute('data-t')); mark();

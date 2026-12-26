@@ -25,15 +25,16 @@ Company managers use a panel to see drivers and orders.</p>
 including in the background during a delivery run.</li>
 <li><strong>Account details</strong> given by the company, such as
 driver name/ID and PIN login, panel (manager / warehouse) email
-login, and driver phone number, vehicle plate and profile photo if
-the company adds them.</li>
+login, driver phone number and vehicle plate, the family emergency
+contact name/number the driver saves for Accident Alert, and an
+optional profile photo the driver picks himself.</li>
 <li><strong>Delivery details</strong> entered by the company or
 customer, such as customer name, shop name, phone number, invoice
 number and delivery location.</li>
 <li><strong>App activity</strong> needed to run the service, such as
-delivery status (on the way / delivered), battery level shown to the
-company panel, and daily pin / delivered counts and saved delivery
-places.</li>
+delivery status (on the way / delivered), the phone's battery
+level, speed and heading sent with each location update, and daily
+pin / delivered counts and saved delivery places.</li>
 <li><strong>Chat messages</strong> sent between the customer, the
 driver and the company office on a delivery link.</li>
 <li><strong>Customer feedback</strong> after a delivery: the face
@@ -43,15 +44,21 @@ was sent to, so the company knows which delivery it belongs to.</li>
 <li><strong>Accident alert details</strong> if the optional SOS /
 accident alert is used: alert time and location, driver phone, and
 the family emergency name and number the driver saved.</li>
+<li><strong>Copied location links:</strong> when the app opens it
+checks the clipboard only for a Google Maps / Waze location link
+you copied, so the pin can be saved automatically. Other
+clipboard content is not stored or sent anywhere.</li>
 <li><strong>Microphone audio</strong> only for the optional voice SOS
-feature ("help me") when the driver turns it on. Audio is used on the
-phone to detect the SOS phrase and is not recorded or uploaded.</li>
+feature ("help me") when the driver turns it on, while the app is
+open. The app does not record or store audio. Recognition is done
+by the phone's speech-recognition service, which may process the
+audio on its provider's servers to detect the phrase.</li>
 <li><strong>SMS</strong> only for the optional accident alert, to text
 the family number the driver saved. The app does not read SMS.</li>
 </ul>
 <p>The app does not collect contacts or files, and it contains no
-advertising. The only photo used is a driver profile photo if the
-company adds one.</p>
+advertising. The only photo used is the optional driver profile
+photo the driver picks himself.</p>
 
 <h2>Why location is collected</h2>
 <p>Live location is the core feature. The company panel shows where
@@ -65,7 +72,7 @@ phone screen is off or another app is open during a delivery run.</p>
 <li>The driver's own company (manager / warehouse panel).</li>
 <li>The customer being delivered to, through his private link. That
 link shows the driver's live location, name, phone number, vehicle
-plate, photo (if added) and speed for that delivery. Anyone the
+plate, photo (if the driver added one) and speed for that delivery. Anyone the
 customer forwards the link to can open it, so customers should not
 share it.</li>
 </ul>
@@ -102,11 +109,12 @@ deletes them or deletion is requested from the developer. There is
 no automatic deletion date.</p>
 
 <h2>Your choices and deletion</h2>
-<p>A driver can stop sharing by logging out / turning duty off in the
-app, and can remove location permission in Android Settings at any
-time (tracking will then stop). To request deletion of account or
-delivery data, contact the developer at Jahid5243@gmail.com or
-WhatsApp +971 54 744 3655. We will delete the requested data unless
+<p>A driver can stop sharing with Live OFF in the app, and can
+remove location permission in Android Settings at any time
+(tracking will then stop). To request deletion of account or
+delivery data, use the <a href="delete-account.html">account and
+data deletion page</a>, or contact the developer at
+Jahid5243@gmail.com or WhatsApp +971 54 744 3655. We will delete the requested data unless
 the company must keep it for legal or accounting reasons.</p>
 
 <h2>Security</h2>

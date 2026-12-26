@@ -16,6 +16,9 @@
   <script>
     (function () {
       var q = new URLSearchParams(location.search);
+      var _lang = (q.get('lang') || 'en').slice(0, 2);
+      if (['en','bn','ar','hi','ml','zh'].indexOf(_lang) >= 0)
+        document.documentElement.lang = _lang;
       if (q.get('places') === '1') {
         /* v10.0 search-only service for the driver app base map:
            no map load, just Google Places name -> address. */

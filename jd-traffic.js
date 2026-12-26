@@ -78,37 +78,37 @@
       authFail:'Google traffic is unavailable right now. The live delivery map is still working.',
       toGo:'~{t} to go',jam:'Jam +{n} min \u00B7 total {t}',noJam:'No jam \u00B7 {t}',
       search:'Search a place\u2026',mapType:'Map type',def:'Default',sat:'Satellite',ter:'Terrain',
-      street:'Street View',bldg:'Raised buildings',noStreet:'No Street View photo near here.'},
+      street:'Street View',bldg:'Raised buildings',noStreet:'No Street View photo near here.',openingLink:'Opening this link in JD…',pasteLink:'Paste this link in the JD app search — the pin falls there.',searching:'🔍 Searching…',noPlace:'No place found — try shop name + area, e.g. Al Manhal Abu Dhabi',searchNet:'Search needs internet — tap map to drop a pin.',blueLine:'blue line drawn. Tap the map to drop a pin there.',newPin:'📌 New pin',pinNamePh:'Pin name (optional)',savePin:'💾 Save pin',addDelivery:'➕ Add delivery',deletePin:'🗑 Delete pin',addedDelivery:'✓ Added to delivery',pinSaved:'✓ Pin saved',trafficFailClose:'Google traffic could not load. Close this view and use the live delivery map.',zoomIn:'Zoom in',zoomOut:'Zoom out',fullScreen:'Full screen',backLive:'Back to live position',searchBtn:'Search'},
     bn:{traffic:'\u099F\u09CD\u09B0\u09BE\u09AB\u09BF\u0995',loading:'\u09B2\u09CB\u09A1 \u09B9\u099A\u09CD\u099B\u09C7\u2026',show:'Google live traffic \u09A6\u09C7\u0996\u09C1\u09A8',back:'Live delivery map-\u098F \u09AB\u09BF\u09B0\u09C1\u09A8',
       loadFail:'Google traffic \u09B2\u09CB\u09A1 \u09B9\u09AF\u09BC\u09A8\u09BF\u0964 Live delivery map \u099A\u09B2\u099B\u09C7\u0964',
       authFail:'Google traffic \u098F\u0996\u09A8 \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u099A\u09CD\u099B\u09C7 \u09A8\u09BE\u0964 Live delivery map \u099A\u09B2\u099B\u09C7\u0964',
       toGo:'\u0986\u09B0\u0993 ~{t} \u09B2\u09BE\u0997\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7',jam:'\u099C\u09CD\u09AF\u09BE\u09AE +{n} \u09AE\u09BF\u09A8\u09BF\u099F \u00B7 \u09AE\u09CB\u099F {t}',noJam:'\u099C\u09CD\u09AF\u09BE\u09AE \u09A8\u09C7\u0987 \u00B7 {t}',
-      search:'\u099C\u09BE\u09AF\u09BC\u0997\u09BE \u0996\u09C1\u0981\u099C\u09C1\u09A8\u2026',mapType:'Map-\u098F\u09B0 \u09A7\u09B0\u09A8',def:'Default',sat:'Satellite',ter:'Terrain',
-      street:'Street View',bldg:'Raised buildings',noStreet:'\u098F\u0996\u09BE\u09A8\u09C7 Street View \u099B\u09AC\u09BF \u09A8\u09C7\u0987\u0964'},
+      search:'\u099C\u09BE\u09AF\u09BC\u0997\u09BE \u0996\u09C1\u0981\u099C\u09C1\u09A8\u2026',mapType:'Map-\u098F\u09B0 \u09A7\u09B0\u09A8',def:'সাধারণ',sat:'স্যাটেলাইট',ter:'ভূখণ্ড',
+      street:'Street View',bldg:'উঁচু ভবন',noStreet:'\u098F\u0996\u09BE\u09A8\u09C7 Street View \u099B\u09AC\u09BF \u09A8\u09C7\u0987\u0964',openingLink:'এই link JD-তে খুলছে…',pasteLink:'এই link JD app-এর search-এ paste করুন — pin সেখানে পড়বে।',searching:'🔍 খুঁজছে…',noPlace:'জায়গা পাওয়া যায়নি — দোকানের নাম + এলাকা লিখুন, যেমন Al Manhal Abu Dhabi',searchNet:'Search-এর জন্য internet লাগবে — map-এ চাপ দিয়ে pin ফেলুন।',blueLine:'নীল line আঁকা হয়েছে। Pin ফেলতে map-এ চাপ দিন।',newPin:'📌 নতুন pin',pinNamePh:'Pin-এর নাম (ইচ্ছা হলে)',savePin:'💾 Pin save করুন',addDelivery:'➕ Delivery যোগ করুন',deletePin:'🗑 Pin মুছুন',addedDelivery:'✓ Delivery-তে যোগ হয়েছে',pinSaved:'✓ Pin save হয়েছে',trafficFailClose:'Google traffic load হয়নি। এই view বন্ধ করে live delivery map ব্যবহার করুন।',zoomIn:'Zoom বাড়ান',zoomOut:'Zoom কমান',fullScreen:'Full screen',backLive:'Live position-এ ফিরুন',searchBtn:'খুঁজুন'},
     ar:{traffic:'\u0627\u0644\u0645\u0631\u0648\u0631',loading:'\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0645\u064A\u0644\u2026',show:'\u0625\u0638\u0647\u0627\u0631 \u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',back:'\u0627\u0644\u0639\u0648\u062F\u0629 \u0625\u0644\u0649 \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
       loadFail:'\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google. \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \u062A\u0639\u0645\u0644.',
       authFail:'\u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0627\u0644\u0622\u0646. \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \u062A\u0639\u0645\u0644.',
       toGo:'\u062A\u0628\u0642\u0651\u0649 ~{t}',jam:'\u0627\u0632\u062F\u062D\u0627\u0645 +{n} \u062F\u0642\u064A\u0642\u0629 \u00B7 \u0627\u0644\u0645\u062C\u0645\u0648\u0639 {t}',noJam:'\u0644\u0627 \u0627\u0632\u062F\u062D\u0627\u0645 \u00B7 {t}',
       search:'\u0627\u0628\u062D\u062B \u0639\u0646 \u0645\u0643\u0627\u0646\u2026',mapType:'\u0646\u0648\u0639 \u0627\u0644\u062E\u0631\u064A\u0637\u0629',def:'\u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A',sat:'\u0642\u0645\u0631 \u0635\u0646\u0627\u0639\u064A',ter:'\u0627\u0644\u062A\u0636\u0627\u0631\u064A\u0633',
-      street:'Street View',bldg:'\u0645\u0628\u0627\u0646\u064D \u0645\u0631\u062A\u0641\u0639\u0629',noStreet:'\u0644\u0627 \u062A\u0648\u062C\u062F \u0635\u0648\u0631\u0629 Street View \u0628\u0627\u0644\u0642\u0631\u0628 \u0645\u0646 \u0647\u0646\u0627.'},
+      street:'Street View',bldg:'\u0645\u0628\u0627\u0646\u064D \u0645\u0631\u062A\u0641\u0639\u0629',noStreet:'\u0644\u0627 \u062A\u0648\u062C\u062F \u0635\u0648\u0631\u0629 Street View \u0628\u0627\u0644\u0642\u0631\u0628 \u0645\u0646 \u0647\u0646\u0627.',openingLink:'جارٍ فتح هذا الرابط في JD…',pasteLink:'الصق هذا الرابط في بحث تطبيق JD — ستسقط الدبوس هناك.',searching:'🔍 جارٍ البحث…',noPlace:'لم يتم العثور على مكان — جرّب اسم المحل + المنطقة، مثل Al Manhal Abu Dhabi',searchNet:'البحث يحتاج إلى إنترنت — اضغط على الخريطة لإسقاط دبوس.',blueLine:'تم رسم الخط الأزرق. اضغط على الخريطة لإسقاط دبوس هناك.',newPin:'📌 دبوس جديد',pinNamePh:'اسم الدبوس (اختياري)',savePin:'💾 حفظ الدبوس',addDelivery:'➕ إضافة توصيلة',deletePin:'🗑 حذف الدبوس',addedDelivery:'✓ أُضيف إلى التوصيل',pinSaved:'✓ تم حفظ الدبوس',trafficFailClose:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.',zoomIn:'تكبير',zoomOut:'تصغير',fullScreen:'ملء الشاشة',backLive:'العودة إلى الموقع المباشر',searchBtn:'بحث'},
     hi:{traffic:'\u091F\u094D\u0930\u0948\u092B\u093C\u093F\u0915',loading:'\u0932\u094B\u0921 \u0939\u094B \u0930\u0939\u093E \u0939\u0948\u2026',show:'Google live traffic \u0926\u0947\u0916\u0947\u0902',back:'Live delivery map \u092A\u0930 \u0935\u093E\u092A\u0938',
       loadFail:'Google traffic \u0932\u094B\u0921 \u0928\u0939\u0940\u0902 \u0939\u0941\u0906\u0964 Live delivery map \u091A\u0932 \u0930\u0939\u093E \u0939\u0948\u0964',
       authFail:'Google traffic \u0905\u092D\u0940 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928\u0939\u0940\u0902\u0964 Live delivery map \u091A\u0932 \u0930\u0939\u093E \u0939\u0948\u0964',
       toGo:'~{t} \u0914\u0930',jam:'\u091C\u093E\u092E +{n} \u092E\u093F\u0928\u091F \u00B7 \u0915\u0941\u0932 {t}',noJam:'\u091C\u093E\u092E \u0928\u0939\u0940\u0902 \u00B7 {t}',
-      search:'\u091C\u0917\u0939 \u0916\u094B\u091C\u0947\u0902\u2026',mapType:'Map \u0915\u093E \u092A\u094D\u0930\u0915\u093E\u0930',def:'Default',sat:'Satellite',ter:'Terrain',
-      street:'Street View',bldg:'Raised buildings',noStreet:'\u092F\u0939\u093E\u0901 \u092A\u093E\u0938 Street View \u092B\u093C\u094B\u091F\u094B \u0928\u0939\u0940\u0902\u0964'},
+      search:'\u091C\u0917\u0939 \u0916\u094B\u091C\u0947\u0902\u2026',mapType:'Map \u0915\u093E \u092A\u094D\u0930\u0915\u093E\u0930',def:'सामान्य',sat:'सैटेलाइट',ter:'भूभाग',
+      street:'Street View',bldg:'ऊँची इमारतें',noStreet:'\u092F\u0939\u093E\u0901 \u092A\u093E\u0938 Street View \u092B\u093C\u094B\u091F\u094B \u0928\u0939\u0940\u0902\u0964',openingLink:'यह link JD में खुल रहा है…',pasteLink:'यह link JD app के search में paste करें — pin वहाँ गिरेगा।',searching:'🔍 खोज रहा है…',noPlace:'जगह नहीं मिली — दुकान का नाम + इलाका लिखें, जैसे Al Manhal Abu Dhabi',searchNet:'Search के लिए internet चाहिए — map पर tap करके pin डालें।',blueLine:'नीली line बन गई। Pin डालने के लिए map पर tap करें।',newPin:'📌 नया pin',pinNamePh:'Pin का नाम (इच्छा हो तो)',savePin:'💾 Pin save करें',addDelivery:'➕ Delivery जोड़ें',deletePin:'🗑 Pin हटाएँ',addedDelivery:'✓ Delivery में जुड़ गया',pinSaved:'✓ Pin save हो गया',trafficFailClose:'Google traffic load नहीं हुआ। यह view बंद करके live delivery map इस्तेमाल करें।',zoomIn:'Zoom बढ़ाएँ',zoomOut:'Zoom घटाएँ',fullScreen:'Full screen',backLive:'Live position पर वापस',searchBtn:'खोजें'},
     ml:{traffic:'\u0D1F\u0D4D\u0D30\u0D3E\u0D2B\u0D3F\u0D15\u0D4D',loading:'\u0D32\u0D4B\u0D21\u0D4D \u0D1A\u0D46\u0D2F\u0D4D\u0D2F\u0D41\u0D28\u0D4D\u0D28\u0D41\u2026',show:'Google live traffic \u0D15\u0D3E\u0D23\u0D3F\u0D15\u0D4D\u0D15\u0D42',back:'Live delivery map-\u0D32\u0D47\u0D15\u0D4D\u0D15\u0D4D \u0D2E\u0D1F\u0D19\u0D4D\u0D19\u0D42',
       loadFail:'Google traffic \u0D32\u0D4B\u0D21\u0D4D \u0D1A\u0D46\u0D2F\u0D4D\u0D2F\u0D3E\u0D7B \u0D15\u0D34\u0D3F\u0D1E\u0D4D\u0D1E\u0D3F\u0D32\u0D4D\u0D32. Live delivery map \u0D2A\u0D4D\u0D30\u0D35\u0D7C\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D41\u0D28\u0D4D\u0D28\u0D41.',
       authFail:'Google traffic \u0D07\u0D2A\u0D4D\u0D2A\u0D4B\u0D7E \u0D32\u0D2D\u0D4D\u0D2F\u0D2E\u0D32\u0D4D\u0D32. Live delivery map \u0D2A\u0D4D\u0D30\u0D35\u0D7C\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D41\u0D28\u0D4D\u0D28\u0D41.',
       toGo:'~{t} \u0D15\u0D42\u0D1F\u0D3F',jam:'\u0D17\u0D24\u0D3E\u0D17\u0D24\u0D15\u0D4D\u0D15\u0D41\u0D30\u0D41\u0D15\u0D4D\u0D15\u0D4D +{n} \u0D2E\u0D3F\u0D28\u0D3F\u0D31\u0D4D\u0D31\u0D4D \u00B7 \u0D06\u0D15\u0D46 {t}',noJam:'\u0D15\u0D41\u0D30\u0D41\u0D15\u0D4D\u0D15\u0D3F\u0D32\u0D4D\u0D32 \u00B7 {t}',
-      search:'\u0D38\u0D4D\u0D25\u0D32\u0D02 \u0D24\u0D3F\u0D30\u0D2F\u0D41\u0D15\u2026',mapType:'Map \u0D24\u0D30\u0D02',def:'Default',sat:'Satellite',ter:'Terrain',
-      street:'Street View',bldg:'Raised buildings',noStreet:'\u0D07\u0D35\u0D3F\u0D1F\u0D46 Street View \u0D1A\u0D3F\u0D24\u0D4D\u0D30\u0D2E\u0D3F\u0D32\u0D4D\u0D32.'},
+      search:'\u0D38\u0D4D\u0D25\u0D32\u0D02 \u0D24\u0D3F\u0D30\u0D2F\u0D41\u0D15\u2026',mapType:'Map \u0D24\u0D30\u0D02',def:'സാധാരണ',sat:'സാറ്റലൈറ്റ്',ter:'ഭൂപ്രദേശം',
+      street:'Street View',bldg:'ഉയർന്ന കെട്ടിടങ്ങൾ',noStreet:'\u0D07\u0D35\u0D3F\u0D1F\u0D46 Street View \u0D1A\u0D3F\u0D24\u0D4D\u0D30\u0D2E\u0D3F\u0D32\u0D4D\u0D32.',openingLink:'ഈ link JD-യിൽ തുറക്കുന്നു…',pasteLink:'ഈ link JD app search-ൽ paste ചെയ്യൂ — pin അവിടെ വീഴും.',searching:'🔍 തിരയുന്നു…',noPlace:'സ്ഥലം കണ്ടെത്തിയില്ല — കടയുടെ പേര് + പ്രദേശം എഴുതൂ, ഉദാ. Al Manhal Abu Dhabi',searchNet:'Search-ന് internet വേണം — map-ൽ അമർത്തി pin ഇടൂ.',blueLine:'നീല line വരച്ചു. Pin ഇടാൻ map-ൽ അമർത്തൂ.',newPin:'📌 പുതിയ pin',pinNamePh:'Pin പേര് (ഇഷ്ടമെങ്കിൽ)',savePin:'💾 Pin save ചെയ്യൂ',addDelivery:'➕ Delivery ചേർക്കൂ',deletePin:'🗑 Pin നീക്കൂ',addedDelivery:'✓ Delivery-യിൽ ചേർത്തു',pinSaved:'✓ Pin save ചെയ്തു',trafficFailClose:'Google traffic load ആയില്ല. ഈ view അടച്ച് live delivery map ഉപയോഗിക്കൂ.',zoomIn:'Zoom കൂട്ടൂ',zoomOut:'Zoom കുറയ്ക്കൂ',fullScreen:'Full screen',backLive:'Live position-ലേക്ക് മടങ്ങൂ',searchBtn:'തിരയൂ'},
     zh:{traffic:'\u4EA4\u901A',loading:'\u52A0\u8F7D\u4E2D\u2026',show:'\u663E\u793A Google \u5B9E\u65F6\u4EA4\u901A',back:'\u8FD4\u56DE\u5B9E\u65F6\u914D\u9001\u5730\u56FE',
       loadFail:'Google \u4EA4\u901A\u65E0\u6CD5\u52A0\u8F7D\u3002\u5B9E\u65F6\u914D\u9001\u5730\u56FE\u4ECD\u53EF\u4F7F\u7528\u3002',
       authFail:'Google \u4EA4\u901A\u76EE\u524D\u4E0D\u53EF\u7528\u3002\u5B9E\u65F6\u914D\u9001\u5730\u56FE\u4ECD\u53EF\u4F7F\u7528\u3002',
       toGo:'\u8FD8\u9700\u7EA6 {t}',jam:'\u62E5\u5835 +{n} \u5206\u949F \u00B7 \u5171 {t}',noJam:'\u65E0\u62E5\u5835 \u00B7 {t}',
       search:'\u641C\u7D22\u5730\u70B9\u2026',mapType:'\u5730\u56FE\u7C7B\u578B',def:'\u9ED8\u8BA4',sat:'\u536B\u661F',ter:'\u5730\u5F62',
-      street:'Street View',bldg:'\u7ACB\u4F53\u5EFA\u7B51',noStreet:'\u9644\u8FD1\u6CA1\u6709 Street View \u7167\u7247\u3002'}
+      street:'Street View',bldg:'\u7ACB\u4F53\u5EFA\u7B51',noStreet:'\u9644\u8FD1\u6CA1\u6709 Street View \u7167\u7247\u3002',openingLink:'正在 JD 中打开此链接…',pasteLink:'将此链接粘贴到 JD 应用搜索中 — 图钉会落在那里。',searching:'🔍 正在搜索…',noPlace:'未找到地点 — 请试试店名 + 地区，例如 Al Manhal Abu Dhabi',searchNet:'搜索需要网络 — 点击地图放置图钉。',blueLine:'已绘制蓝色路线。点击地图在那里放置图钉。',newPin:'📌 新图钉',pinNamePh:'图钉名称（可选）',savePin:'💾 保存图钉',addDelivery:'➕ 添加配送',deletePin:'🗑 删除图钉',addedDelivery:'✓ 已添加到配送',pinSaved:'✓ 图钉已保存',trafficFailClose:'Google 交通无法加载。请关闭此视图，使用实时配送地图。',zoomIn:'放大',zoomOut:'缩小',fullScreen:'全屏',backLive:'返回实时位置',searchBtn:'搜索'}
   };
   function hkT(key, vals){
     var lang = ((document.documentElement && document.documentElement.lang) || 'en').slice(0,2);
@@ -772,7 +772,8 @@
   }
   function makeSearch(parent,onPlace,getBias){
     var wrap=document.createElement('div');wrap.className='hk-gsearch';
-    wrap.innerHTML='<input type="search"><button type="button" aria-label="Search">🔍</button><div class="hk-gsearch-res"></div>';
+    wrap.innerHTML='<input type="search"><button type="button">🔍</button><div class="hk-gsearch-res"></div>';
+    wrap.querySelector('button').setAttribute('aria-label',hkT('searchBtn'));
     var _si=wrap.querySelector('input'); _si.placeholder=hkT('search'); _si.setAttribute('aria-label',hkT('search'));
     parent.appendChild(wrap);
     var input=wrap.querySelector('input'),resBox=wrap.querySelector('.hk-gsearch-res'),seq=0,timer=null;
@@ -794,24 +795,24 @@
         if(lp){resBox.style.display='none';try{input.blur();}catch(e){}
           onPlace(lp.lat,lp.lng,lp.name);return;}
         if(window.parent&&window.parent!==window){
-          showMsg('Opening this link in JD…');
+          showMsg(hkT('openingLink'));
           try{window.parent.postMessage({type:'hk-map-link',url:q},'*');}catch(e){}
           return;
         }
-        showMsg('Paste this link in the JD app search — the pin falls there.');
+        showMsg(hkT('pasteLink'));
         return;
       }
       var my=++seq;
       /* keep old suggestions on screen (Google-style, no flicker);
          "Searching…" only when nothing is showing yet */
-      if(!resBox.querySelector('.hk-gsearch-item'))showMsg('🔍 Searching…');
+      if(!resBox.querySelector('.hk-gsearch-item'))showMsg(hkT('searching'));
       var bias=null;try{bias=getBias?getBias():null;}catch(e){}
       hkSearchPlaces(q,bias,function(res,final){
         if(my!==seq)return;
         if(res.length){renderRes(res,bias);return;}
-        if(final)showMsg('No place found — try shop name + area, e.g. Al Manhal Abu Dhabi');
+        if(final)showMsg(hkT('noPlace'));
       }).catch(function(){if(my===seq&&!resBox.querySelector('.hk-gsearch-item'))
-        showMsg('Search needs internet — tap map to drop a pin.');});}
+        showMsg(hkT('searchNet'));});}
     wrap.querySelector('button').addEventListener('click',go);
     input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(timer)clearTimeout(timer);go();}});
     input.addEventListener('input',function(){if(timer)clearTimeout(timer);
@@ -1732,17 +1733,17 @@
     recenterBtn.type = 'button';
     recenterBtn.className = 'hk-traffic-recenter';
     recenterBtn.textContent = '◎';
-    recenterBtn.title = 'Back to live position';
-    recenterBtn.setAttribute('aria-label', 'Back to live position');
+    recenterBtn.title = hkT('backLive');
+    recenterBtn.setAttribute('aria-label', hkT('backLive'));
     var ctlStack = document.createElement('div');
     ctlStack.className = 'hk-ctl-stack';
     container.appendChild(ctlStack);
     var fsBtn = document.createElement('button');
     fsBtn.type='button'; fsBtn.className='hk-traffic-fs'; fsBtn.textContent='⛶';
-    fsBtn.title='Full screen'; fsBtn.setAttribute('aria-label','Full screen');
+    fsBtn.title=hkT('fullScreen'); fsBtn.setAttribute('aria-label',hkT('fullScreen'));
     fsBtn.classList.add('hk-show'); /* customer/panel: always visible */
-    var zinBtn=document.createElement('button'); zinBtn.type='button'; zinBtn.className='hk-traffic-zoom'; zinBtn.textContent='+'; zinBtn.title='Zoom in'; zinBtn.setAttribute('aria-label','Zoom in');
-    var zoutBtn=document.createElement('button'); zoutBtn.type='button'; zoutBtn.className='hk-traffic-zoom'; zoutBtn.textContent='−'; zoutBtn.title='Zoom out'; zoutBtn.setAttribute('aria-label','Zoom out');
+    var zinBtn=document.createElement('button'); zinBtn.type='button'; zinBtn.className='hk-traffic-zoom'; zinBtn.textContent='+'; zinBtn.title=hkT('zoomIn'); zinBtn.setAttribute('aria-label',hkT('zoomIn'));
+    var zoutBtn=document.createElement('button'); zoutBtn.type='button'; zoutBtn.className='hk-traffic-zoom'; zoutBtn.textContent='−'; zoutBtn.title=hkT('zoomOut'); zoutBtn.setAttribute('aria-label',hkT('zoomOut'));
     function zoomBtn(d){ if(!googleState) return; userZoomed=true; if(turnZoom) turnZoom.userZoom();
       var _z=(googleState.map.getZoom()||LIVE_ZOOM)+d;
       /* v10.36 Jahid: after rotate/move away, +/- zoom did not
@@ -1761,7 +1762,7 @@
     ctlStack.appendChild(recenterBtn);
     var closeBtn = document.createElement('button');
     closeBtn.type='button'; closeBtn.className='hk-traffic-close'; closeBtn.textContent='✕';
-    closeBtn.title='Back to the live delivery map'; closeBtn.setAttribute('aria-label','Back to the live delivery map');
+    closeBtn.title=hkT('back'); closeBtn.setAttribute('aria-label',hkT('back'));
     ctlStack.appendChild(closeBtn);
     closeBtn.addEventListener('click', function(){ setVisible(false); });
     fsBtn.addEventListener('click', function(){
@@ -2056,17 +2057,17 @@
     container.parentNode.appendChild(ctlStack2);
     var fsBtn2 = document.createElement('button');
     fsBtn2.type='button'; fsBtn2.className='hk-traffic-fs hk-show'; fsBtn2.textContent='⛶';
-    fsBtn2.title='Full screen'; fsBtn2.setAttribute('aria-label','Full screen');
+    fsBtn2.title=hkT('fullScreen'); fsBtn2.setAttribute('aria-label',hkT('fullScreen'));
     var zoomFn2=null;
-    var zinBtn2=document.createElement('button'); zinBtn2.type='button'; zinBtn2.className='hk-traffic-zoom'; zinBtn2.textContent='+'; zinBtn2.title='Zoom in'; zinBtn2.setAttribute('aria-label','Zoom in');
-    var zoutBtn2=document.createElement('button'); zoutBtn2.type='button'; zoutBtn2.className='hk-traffic-zoom'; zoutBtn2.textContent='−'; zoutBtn2.title='Zoom out'; zoutBtn2.setAttribute('aria-label','Zoom out');
+    var zinBtn2=document.createElement('button'); zinBtn2.type='button'; zinBtn2.className='hk-traffic-zoom'; zinBtn2.textContent='+'; zinBtn2.title=hkT('zoomIn'); zinBtn2.setAttribute('aria-label',hkT('zoomIn'));
+    var zoutBtn2=document.createElement('button'); zoutBtn2.type='button'; zoutBtn2.className='hk-traffic-zoom'; zoutBtn2.textContent='−'; zoutBtn2.title=hkT('zoomOut'); zoutBtn2.setAttribute('aria-label',hkT('zoomOut'));
     zinBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(1); });
     zoutBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(-1); });
     ctlStack2.appendChild(zinBtn2); ctlStack2.appendChild(zoutBtn2);
     ctlStack2.appendChild(fsBtn2);
     var closeBtn2 = document.createElement('button');
     closeBtn2.type='button'; closeBtn2.className='hk-traffic-close'; closeBtn2.textContent='✕';
-    closeBtn2.title='Back to the delivery map'; closeBtn2.setAttribute('aria-label','Back to the delivery map');
+    closeBtn2.title=hkT('back'); closeBtn2.setAttribute('aria-label',hkT('back'));
     ctlStack2.appendChild(closeBtn2);
     fsBtn2.addEventListener('click', function(){
       try{ window.parent.postMessage({ type:'hk-traffic-fullscreen' }, '*'); }catch(e){}
@@ -2155,7 +2156,7 @@
         /* v10.30 blue line van -> searched place at once */
         searchRouteDest2 = { lat: lat, lng: lng, name: name || '' };
         searchRoutePts2 = null; searchPrevPos2 = null; drawSearchRoute2();
-        message.textContent = (name ? name + ' — ' : '') + 'blue line drawn. Tap the map to drop a pin there.';
+        message.textContent = (name ? name + ' — ' : '') + hkT('blueLine');
         message.classList.add('hk-show');
         setTimeout(function () { message.classList.remove('hk-show'); }, 6000);
       }, function(){ return lastPos; });
@@ -2170,8 +2171,8 @@
       recenter2.type = 'button';
       recenter2.className = 'hk-traffic-recenter';
       recenter2.textContent = '◎';
-      recenter2.title = 'Back to live position';
-      recenter2.setAttribute('aria-label', 'Back to live position');
+      recenter2.title = hkT('backLive');
+      recenter2.setAttribute('aria-label', hkT('backLive'));
       ctlStack2.insertBefore(recenter2, fsBtn2); /* serial: layers/recenter/fs/X, 12px gaps */
       function setFollow2(on) {
         if (on) manualPan2 = false; /* v10.2 only ◎/recenter ends manual pan */
@@ -2233,6 +2234,11 @@
         '<button type="button" class="hk-pin-cancel">✕</button></div>' +
         '<div class="hk-pin-row" style="margin-top:8px"><button type="button" class="hk-pin-delete" style="background:#c62828;color:#fff">🗑 Delete pin</button></div>' +
         '<div class="hk-pin-done" style="display:none;color:#0b5fa5;font-weight:800;margin-top:8px"></div>';
+      pinCard.children[0].textContent = hkT('newPin');
+      pinCard.querySelector('input').placeholder = hkT('pinNamePh');
+      pinCard.querySelector('.hk-pin-save').textContent = hkT('savePin');
+      pinCard.querySelector('.hk-pin-del').textContent = hkT('addDelivery');
+      pinCard.querySelector('.hk-pin-delete').textContent = hkT('deletePin');
       container.parentNode.appendChild(pinCard);
       var pinInput = pinCard.querySelector('input');
       var pinDone = pinCard.querySelector('.hk-pin-done');
@@ -2252,7 +2258,7 @@
         pinPos = { lat: lat, lng: lng }; pinPos.at = Date.now();
         if (!pinMarker) {
           pinMarker = new maps.Marker({ map: state.map, position: pinPos,
-            zIndex: 1000, title: 'New pin' });
+            zIndex: 1000, title: hkT('newPin') });
         } else { pinMarker.setPosition(pinPos); pinMarker.setMap(state.map); }
         if (name && pinInput) pinInput.value = name;
         pinDone.style.display = 'none';
@@ -2268,7 +2274,7 @@
           lat: pinPos.lat, lng: pinPos.lng,
           name: pinInput.value.trim() }, '*'); } catch (e) {}
         pinDone.textContent = kind === 'hk-traffic-pin-delivery'
-          ? '✓ Added to delivery' : '✓ Pin saved';
+          ? hkT('addedDelivery') : hkT('pinSaved');
         pinDone.style.display = 'block';
       }
       pinCard.querySelector('.hk-pin-save').addEventListener('click', function () { sendPin('hk-traffic-pin-save'); });
@@ -2462,7 +2468,7 @@
       }, 700);
       return state;
     }).catch(function () {
-      message.textContent = 'Google traffic could not load. Close this view and use the live delivery map.';
+      message.textContent = hkT('trafficFailClose');
       message.classList.add('hk-show');
       return null;
     });
