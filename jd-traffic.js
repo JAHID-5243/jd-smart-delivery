@@ -479,10 +479,10 @@
      name), NO pin by itself; pin drops only when the driver taps
      the map himself -> Add delivery = route. */
   var HK_KNOWN_PLACES=[];
-  function hkNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff ]+/g,' ').replace(/\s+/g,' ').trim();}
+  function hkNorm(s){return String(s||'').toLowerCase().replace(/[^\p{L}\p{N}\p{M} ]+/gu,' ').replace(/\s+/g,' ').trim();}
   function hkCore(q){var stop={cosmetics:1,cosmetic:1,trading:1,salon:1,equipment:1,equipments:1,company:1,llc:1,shop:1,store:1,general:1,the:1,and:1,uae:1,dubai:1,sharjah:1,abu:1,dhabi:1};
     var w=hkNorm(q).split(' ').filter(function(x){return x&&!stop[x];});
-    return w.length?w:hkNorm(q).split(' ');}
+    return w.length?w:hkNorm(q).split(' ').filter(function(x){return !!x;});}
   function hkDistKm(a,b){if(!a||!b)return 9999;var R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180;
     var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
     return 2*R*Math.asin(Math.sqrt(h));}
@@ -548,9 +548,24 @@
         var m=new entry.maps.Marker({map:entry.gmap,position:{lat:pl.lat,lng:pl.lng},
           zIndex:800,title:'⭐ '+pl.name,
           label:{text:'⭐',fontSize:'22px'}});
-        var iw=new entry.maps.InfoWindow({content:'<strong>⭐ '+
-          escA(pl.name)+'</strong>'+
-          (pl.savedByName?'<br>'+escA(tt('savedBy',{name:pl.savedByName})):'')});
+        var iwBox=document.createElement('div');
+        var iwTitle=document.createElement('strong');
+        iwTitle.textContent='⭐ '+pl.name; iwBox.appendChild(iwTitle);
+        if(pl.savedByName){ iwBox.appendChild(document.createElement('br'));
+          iwBox.appendChild(document.createTextNode(tt('savedBy',{name:pl.savedByName}))); }
+        if(window.parent&&window.parent!==window){
+          iwBox.appendChild(document.createElement('br'));
+          var iwAdd=document.createElement('button'); iwAdd.type='button';
+          iwAdd.className='hk-shared-add-del'; iwAdd.textContent=tt('addDelivery');
+          iwAdd.style.cssText='margin:8px 0 2px;padding:10px 16px;border:none;border-radius:8px;background:#e65100;color:#fff;font-weight:800;cursor:pointer';
+          iwAdd.addEventListener('click',function(){
+            try{window.parent.postMessage({type:'hk-traffic-pin-delivery',
+              lat:pl.lat,lng:pl.lng,name:pl.name},'*');}catch(e){}
+            iwAdd.disabled=true; iwAdd.textContent=tt('addedDelivery');
+          });
+          iwBox.appendChild(iwAdd);
+        }
+        var iw=new entry.maps.InfoWindow({content:iwBox});
         m.addListener('click',function(){
           window.__hkSharedTapAt = Date.now(); /* star tap is for the star: standalone must not also drop a pin card under it */
           iw.open(entry.gmap,m);
@@ -913,7 +928,7 @@
       hkSearchPlaces(q,bias,function(res,final){
         if(my!==seq)return;
         if(res.length){renderRes(res,bias);return;}
-        if(final)showMsg(tt('noPlace'));
+        if(final)showMsg(tt((typeof navigator!=='undefined'&&navigator.onLine===false)?'searchOffline':'noPlace'));
       }).catch(function(){if(my===seq&&!resBox.querySelector('.hk-gsearch-item'))
         showMsg(tt('searchOffline'));});}
     wrap.querySelector('button').addEventListener('click',go);
@@ -1856,7 +1871,7 @@
     fsBtn.classList.add('hk-show'); /* customer/panel: always visible */
     var zinBtn=document.createElement('button'); zinBtn.type='button'; zinBtn.className='hk-traffic-zoom'; zinBtn.textContent='+'; zinBtn.title=tt('zoomIn'); zinBtn.setAttribute('aria-label',tt('zoomIn'));
     var zoutBtn=document.createElement('button'); zoutBtn.type='button'; zoutBtn.className='hk-traffic-zoom'; zoutBtn.textContent='−'; zoutBtn.title=tt('zoomOut'); zoutBtn.setAttribute('aria-label',tt('zoomOut'));
-    function zoomBtn(d){ if(!googleState) return; userZoomed=true; if(turnZoom) turnZoom.userZoom();
+    function zoomBtn(d){ if(!googleState){ showMsg2(tt('trafficLoading'), 3000); return; } userZoomed=true; if(turnZoom) turnZoom.userZoom();
       var _z=(googleState.map.getZoom()||LIVE_ZOOM)+d;
       /* v10.36 Jahid: after rotate/move away, +/- zoom did not
          work: manual view was clamped to follow band 14.8-18
@@ -2214,14 +2229,15 @@
     var zoomFn2=null;
     var zinBtn2=document.createElement('button'); zinBtn2.type='button'; zinBtn2.className='hk-traffic-zoom'; zinBtn2.textContent='+'; zinBtn2.title=tt('zoomIn'); zinBtn2.setAttribute('aria-label',tt('zoomIn'));
     var zoutBtn2=document.createElement('button'); zoutBtn2.type='button'; zoutBtn2.className='hk-traffic-zoom'; zoutBtn2.textContent='−'; zoutBtn2.title=tt('zoomOut'); zoutBtn2.setAttribute('aria-label',tt('zoomOut'));
-    zinBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(1); });
-    zoutBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(-1); });
+    zinBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(1); else showMsg2(tt('trafficLoading'), 3000); });
+    zoutBtn2.addEventListener('click',function(){ if(zoomFn2) zoomFn2(-1); else showMsg2(tt('trafficLoading'), 3000); });
     ctlStack2.appendChild(zinBtn2); ctlStack2.appendChild(zoutBtn2);
     ctlStack2.appendChild(fsBtn2);
     var closeBtn2 = document.createElement('button');
     closeBtn2.type='button'; closeBtn2.className='hk-traffic-close'; closeBtn2.textContent='✕';
     closeBtn2.title=tt('backMap'); closeBtn2.setAttribute('aria-label',tt('backMap'));
-    ctlStack2.appendChild(closeBtn2);
+    if(window.parent===window) closeBtn2.style.display='none'; /* top-level: no parent to close */
+      ctlStack2.appendChild(closeBtn2);
     fsBtn2.addEventListener('click', function(){
       try{ window.parent.postMessage({ type:'hk-traffic-fullscreen' }, '*'); }catch(e){}
       if(window.parent === window){
@@ -2230,6 +2246,7 @@
       }
     });
     closeBtn2.addEventListener('click', function(){
+      if(window.parent===window) return;
       try{ window.parent.postMessage({ type:'hk-traffic-close' }, '*'); }catch(e){}
     });
     container.__hkStandalone = loadGoogle().then(function (maps) {
@@ -2383,11 +2400,12 @@
         '<button type="button" class="hk-pin-save">' + escA(tt('savePin')) + '</button>' +
         '<button type="button" class="hk-pin-del">' + escA(tt('addDelivery')) + '</button>' +
         '<button type="button" class="hk-pin-cancel">✕</button></div>' +
-        '<div class="hk-pin-row" style="margin-top:8px"><button type="button" class="hk-pin-delete" style="background:#c62828;color:#fff">' + escA(tt('deletePin')) + '</button></div>' +
+        '<div class="hk-pin-row hk-pin-delete-row" style="margin-top:8px;display:none"><button type="button" class="hk-pin-delete" style="background:#c62828;color:#fff">' + escA(tt('deletePin')) + '</button></div>' +
         '<div class="hk-pin-done" style="display:none;color:#0b5fa5;font-weight:800;margin-top:8px"></div>';
       container.parentNode.appendChild(pinCard);
       var pinInput = pinCard.querySelector('input');
       var pinDone = pinCard.querySelector('.hk-pin-done');
+      var pinDeleteRow = pinCard.querySelector('.hk-pin-delete-row');
       var pinSent = {};
       function showPin(lat, lng, name) {
         /* v7.6: pin from his own map tap. Near the searched
@@ -2401,6 +2419,7 @@
            while the driver names/saves it. ◎ resumes follow. */
         manualDrag2();
         pinSent = {};
+        if (pinDeleteRow) pinDeleteRow.style.display = 'none'; /* Delete only after Save/Add succeeds in THIS card: a fresh tap near a saved pin must not delete that saved pin */
         pinPos = { lat: lat, lng: lng }; pinPos.at = Date.now();
         if (!pinMarker) {
           pinMarker = new maps.Marker({ map: state.map, position: pinPos,
@@ -2423,12 +2442,14 @@
           name: _pn }, '*'); } catch (e) {}
         pinDone.textContent = tt(kind === 'hk-traffic-pin-delivery' ? 'addedDelivery' : 'pinSaved');
         pinDone.style.display = 'block';
+        if (pinDeleteRow) pinDeleteRow.style.display = ''; /* this card saved/added it: Delete may now remove it */
       }
       pinCard.querySelector('.hk-pin-save').addEventListener('click', function () { sendPin('hk-traffic-pin-save'); });
       pinCard.querySelector('.hk-pin-del').addEventListener('click', function () { sendPin('hk-traffic-pin-delivery'); });
       pinCard.querySelector('.hk-pin-delete').addEventListener('click', function () {
-        /* Delete works before AND after Save/Add: parent removes
-           the saved pin + delivery stop at these exact coords. */
+        /* Delete only what THIS card saved/added (pinSent):
+           parent removes that pin + delivery stop at these coords. */
+        if (!Object.keys(pinSent).length) return;
         if (pinPos) { try { window.parent.postMessage({ type: 'hk-traffic-pin-delete',
           lat: pinPos.lat, lng: pinPos.lng }, '*'); } catch (e) {} }
         pinCard.classList.remove('hk-show');

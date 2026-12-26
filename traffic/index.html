@@ -12,7 +12,7 @@
 </head>
 <body>
   <div id="trafficMap" aria-label="Google live traffic map"></div>
-  <script src="../jd-traffic.js?v=146"></script>
+  <script src="../jd-traffic.js?v=147"></script>
   <script>
     (function () {
       var q = new URLSearchParams(location.search);
@@ -44,8 +44,15 @@
         return;
       }
       if (!window.HKTraffic) {
-        document.getElementById('trafficMap').textContent =
-          'Google traffic could not load. Close this view and use the delivery map.';
+        var _fail = {
+          en: 'Google traffic could not load. Close this view and use the live delivery map.',
+          bn: 'Google traffic load হয়নি। এই view বন্ধ করে live delivery map ব্যবহার করুন।',
+          ar: 'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.',
+          hi: 'Google traffic load नहीं हुआ। यह view बंद करके live delivery map इस्तेमाल करें।',
+          ml: 'Google traffic load ആയില്ല. ഈ view അടച്ച് live delivery map ഉപയോഗിക്കൂ.',
+          zh: 'Google 交通无法加载。请关闭此视图并使用实时配送地图。'
+        };
+        document.getElementById('trafficMap').textContent = _fail[_lang] || _fail.en;
         return;
       }
       HKTraffic.standalone(document.getElementById('trafficMap'), {
