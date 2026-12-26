@@ -1,0 +1,33 @@
+name: Publish jd-web
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract jd-web to repo root
+        run: |
+          set -e
+          ls -la
+          mkdir -p /tmp/extract
+          unzip -o jd-playstore-step1.zip -d /tmp/extract
+          echo "--- extracted tree ---"
+          find /tmp/extract -maxdepth 3 | head -n 200
+          SRC=""
+          if [ -d /tmp/extract/jd-web ]; then SRC=/tmp/extract/jd-web; fi
+          if [ -z "$SRC" ]; then SRC=$(find /tmp/extract -type d -name jd-web | head -n 1); fi
+          if [ -z "$SRC" ]; then echo "jd-web folder not found"; exit 1; fi
+          echo "Source: $SRC"
+          ls -la "$SRC"
+          cp -a "$SRC"/. ./
+          rm -f jd-playstore-step1.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Publish jd-web contents to repo root for GitHub Pages"
+          git push
