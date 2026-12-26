@@ -60,7 +60,7 @@
   .hist-name{font-weight:800;}
   #fleetPins{font-size:1.05rem;font-weight:700;background:rgba(255,255,255,.16);padding:5px 14px;border-radius:999px;}
   #panelMsg{font-size:.95rem;opacity:.9;}
-  #userBox{margin-inline-start:auto;display:flex;align-items:center;gap:10px;font-size:.95rem;}
+  #userBox{margin-inline-start:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.95rem;max-width:100%;} #userEmail,#adminUid{overflow-wrap:anywhere;}
   #userEmail{font-weight:700;}
   #adminUid{font-size:.78rem;color:rgba(255,255,255,.78);}
   #signOutBtn{background:#fff;color:#0b5fa5;border:none;border-radius:999px;padding:7px 16px;font-weight:800;cursor:pointer;font-size:.95rem;}
@@ -104,7 +104,7 @@
   .cm-gm{align-self:flex-end;background:#e8f3e2;border:1px solid #b7d9a8;border-end-end-radius:4px;}
   .chat-empty{color:#4c6660;font-size:.93rem;padding:3px 2px;}
   .chat-sendrow{display:flex;gap:8px;margin-top:8px;}
-  .chat-input{flex:1;box-sizing:border-box;padding:10px 11px;border:1.5px solid #b9cfd6;border-radius:10px;font-size:.97rem;font-family:inherit;}
+  .chat-input{flex:1;min-width:0;box-sizing:border-box;padding:10px 11px;border:1.5px solid #b9cfd6;border-radius:10px;font-size:1rem;font-family:inherit;}
   .chat-sendbtn{padding:10px 18px;border:none;border-radius:10px;font-weight:800;font-family:inherit;font-size:.97rem;cursor:pointer;background:#0b5fa5;color:#fff;}
   .person:hover{border-color:#0b5fa5;}
   .person .ic{font-size:1.7rem;line-height:1;}
@@ -181,6 +181,7 @@
     <div id="loginError"></div>
     <div id="loginOk"></div>
     <div id="loginNote"></div>
+    <p style="margin:16px 0 0;"><a href="../privacy-policy.html" style="color:#0b5fa5;font-weight:700;">Privacy Policy</a></p>
   </form>
 </section>
 
@@ -672,7 +673,7 @@
           map.gl.addSource('hk-osm', {
             type: 'raster', tiles: [self.url], tileSize: 512,
             maxzoom: self.opts.maxZoom || 18,
-            attribution: '© OpenStreetMap contributors'
+            attribution: self.opts.attribution || '© OpenStreetMap contributors'
           });
           map.gl.addLayer({ id: 'hk-osm-layer', type: 'raster', source: 'hk-osm' }); try{ if(map.gl.getLayer('hk-buildings')) map.gl.moveLayer('hk-buildings'); }catch(e){}
         }
@@ -1120,7 +1121,7 @@
       sessionExpired: 'Your session has expired — please sign in again.',
       libFail: 'The sign-in library could not be loaded — check the connection and reload this page.',
       notConfigured: 'Sign-in is not configured yet (missing web config).',
-      signInFail: 'Sign-in failed — please try again.',
+      signInFail: 'Sign-in failed — please try again.', authWrong: 'Wrong email or password — please check and try again.', authNetwork: 'No connection — check the internet and try again.', authTooMany: 'Too many tries — wait a few minutes, then try again.', authBadEmail: 'That email address does not look right.', signingIn: 'Signing in…',
       forgotTypeEmail: 'Type your email first, then tap "Forgot password?" again.',
       resetUnavailable: 'Password reset is not available right now — check the connection and reload this page.',
       resetSent: 'If this email has a panel account, a reset link has been sent to it. Open the email and follow the link to set a new password.',
@@ -1139,7 +1140,7 @@
       history: '📅 History', yesterday: 'Yesterday', today: 'Today',
       histTitle: '📅 {d} — Pins: {a} · Delivered: {b} · Left: {c}',
       histLine: 'Pins: {a} · Delivered: {b} · Left: {c}',
-      histNone: 'No history saved for {d} yet. History starts from v10.11.',
+      histNone: 'No history saved for {d} yet.',
       fitEveryone: 'Fit everyone on the map',
       removeConfirm: 'Remove {name} from the panel? This deletes the saved record (e.g. a test phone or an uninstalled app).',
       removeFail: 'Could not remove {name} — please try again.',
@@ -1157,10 +1158,11 @@
       alertEmergency: 'Family: {name} {phone}',
       alertCall: '📞 Call driver', alertWhatsApp: 'WhatsApp driver',
       alertMap: '🗺️ Show on map', alertResolve: '✓ Mark resolved',
-      alertResolveFail: 'Could not mark the alert resolved — please try again.'
+      alertResolveFail: 'Could not mark the alert resolved — please try again.',
+      fbName: '1. Customer name =', fbComments: '2. Your comments =', durHm: '{h}h {m}m ago', savedBy: 'Saved by {name}', ownYou: 'You', ownYouWh: 'Warehouse • You'
     },
     ar: {
-      loginSub: 'لوحة الأسطول — تسجيل دخول المدير', email: 'البريد الإلكتروني', password: 'كلمة المرور',
+      loginSub: 'لوحة الأسطول — تسجيل دخول المدير', loginSubWh: 'لوحة مدير المستودع — تسجيل الدخول', panelWh: 'لوحة مدير المستودع', email: 'البريد الإلكتروني', password: 'كلمة المرور',
       signIn: 'تسجيل الدخول', forgot: 'نسيت كلمة المرور؟', changePw: 'تغيير كلمة المرور',
       signOut: 'تسجيل الخروج', loading: 'جارٍ التحميل…', cancel: 'إلغاء',
       pwCurrent: 'كلمة المرور الحالية', pwNew: 'كلمة المرور الجديدة (6 أحرف على الأقل)',
@@ -1170,7 +1172,7 @@
       sessionExpired: 'انتهت جلستك — يرجى تسجيل الدخول مرة أخرى.',
       libFail: 'تعذّر تحميل مكتبة تسجيل الدخول — تحقّق من الاتصال وأعد تحميل الصفحة.',
       notConfigured: 'تسجيل الدخول غير مُعدّ بعد (إعدادات الويب مفقودة).',
-      signInFail: 'فشل تسجيل الدخول — حاول مرة أخرى.',
+      signInFail: 'فشل تسجيل الدخول — حاول مرة أخرى.', authWrong: 'البريد أو كلمة المرور غير صحيحة — تحقّق وحاول مرة أخرى.', authNetwork: 'لا يوجد اتصال — تحقّق من الإنترنت وحاول مرة أخرى.', authTooMany: 'محاولات كثيرة — انتظر بضع دقائق ثم حاول مرة أخرى.', authBadEmail: 'عنوان البريد هذا غير صحيح.', signingIn: 'جارٍ تسجيل الدخول…',
       forgotTypeEmail: 'اكتب بريدك الإلكتروني أولاً، ثم اضغط "نسيت كلمة المرور؟" مرة أخرى.',
       resetUnavailable: 'إعادة تعيين كلمة المرور غير متاحة الآن — تحقّق من الاتصال وأعد تحميل الصفحة.',
       resetSent: 'إذا كان لهذا البريد حساب في اللوحة، فقد أُرسل إليه رابط إعادة التعيين. افتح البريد واتبع الرابط لتعيين كلمة مرور جديدة.',
@@ -1189,7 +1191,7 @@
       history: '📅 السجل', yesterday: 'أمس', today: 'اليوم',
       histTitle: '📅 {d} — الدبابيس: {a} · تم توصيله: {b} · المتبقي: {c}',
       histLine: 'الدبابيس: {a} · تم توصيله: {b} · المتبقي: {c}',
-      histNone: 'لا يوجد سجل محفوظ لـ {d} بعد. يبدأ السجل من v10.11.',
+      histNone: 'لا يوجد سجل محفوظ لـ {d} بعد.',
       fitEveryone: 'إظهار الجميع على الخريطة',
       removeConfirm: 'إزالة {name} من اللوحة؟ سيحذف هذا السجل المحفوظ (مثل هاتف اختبار أو تطبيق محذوف).',
       removeFail: 'تعذّرت إزالة {name} — حاول مرة أخرى.',
@@ -1207,10 +1209,11 @@
       alertEmergency: 'العائلة: {name} {phone}',
       alertCall: '📞 اتصل بالسائق', alertWhatsApp: 'واتساب السائق',
       alertMap: '🗺️ إظهار على الخريطة', alertResolve: '✓ تم الحل',
-      alertResolveFail: 'تعذّر وضع علامة تم الحل على التنبيه — حاول مرة أخرى.'
+      alertResolveFail: 'تعذّر وضع علامة تم الحل على التنبيه — حاول مرة أخرى.',
+      fbName: '1. اسم العميل =', fbComments: '2. تعليقاتك =', durHm: 'قبل {h} ساعة و{m} دقيقة', savedBy: 'حفظه {name}', ownYou: 'أنت', ownYouWh: 'المستودع • أنت'
     },
     zh: {
-      loginSub: '车队面板 — 总经理登录', email: '邮箱', password: '密码',
+      loginSub: '车队面板 — 总经理登录', loginSubWh: '仓库经理面板 — 登录', panelWh: '仓库经理面板', email: '邮箱', password: '密码',
       signIn: '登录', forgot: '忘记密码？', changePw: '修改密码',
       signOut: '退出登录', loading: '加载中…', cancel: '取消',
       pwCurrent: '当前密码', pwNew: '新密码（至少 6 个字符）',
@@ -1220,7 +1223,7 @@
       sessionExpired: '您的会话已过期 — 请重新登录。',
       libFail: '登录组件无法加载 — 请检查网络并刷新页面。',
       notConfigured: '登录尚未配置（缺少网页配置）。',
-      signInFail: '登录失败 — 请重试。',
+      signInFail: '登录失败 — 请重试。', authWrong: '邮箱或密码不正确 — 请检查后重试。', authNetwork: '无网络连接 — 请检查网络后重试。', authTooMany: '尝试次数过多 — 请等几分钟再试。', authBadEmail: '该邮箱地址看起来不正确。', signingIn: '正在登录…',
       forgotTypeEmail: '请先输入邮箱，再点击“忘记密码？”。',
       resetUnavailable: '目前无法重置密码 — 请检查网络并刷新页面。',
       resetSent: '如果该邮箱有面板账户，重置链接已发送到该邮箱。打开邮件并按链接设置新密码。',
@@ -1239,7 +1242,7 @@
       history: '📅 历史', yesterday: '昨天', today: '今天',
       histTitle: '📅 {d} — 图钉：{a} · 已送达：{b} · 剩余：{c}',
       histLine: '图钉：{a} · 已送达：{b} · 剩余：{c}',
-      histNone: '{d} 暂无保存的历史记录。历史从 v10.11 开始。',
+      histNone: '{d} 暂无保存的历史记录。',
       fitEveryone: '在地图上显示所有人',
       removeConfirm: '将 {name} 从面板移除？这会删除保存的记录（例如测试手机或已卸载的应用）。',
       removeFail: '无法移除 {name} — 请重试。',
@@ -1257,7 +1260,8 @@
       alertEmergency: '家人：{name} {phone}',
       alertCall: '📞 致电司机', alertWhatsApp: 'WhatsApp 司机',
       alertMap: '🗺️ 在地图上显示', alertResolve: '✓ 标记已解决',
-      alertResolveFail: '无法标记警报已解决 — 请重试。'
+      alertResolveFail: '无法标记警报已解决 — 请重试。',
+      fbName: '1. 客户姓名 =', fbComments: '2. 您的评论 =', durHm: '{h} 小时 {m} 分钟前', savedBy: '由 {name} 保存', ownYou: '您', ownYouWh: '仓库 • 您'
     }
   };
   var panelLang = 'en';
@@ -1276,6 +1280,15 @@
     document.querySelectorAll('[data-i18n]').forEach(function(el){
       el.textContent = PT(el.getAttribute('data-i18n'));
     });
+    if(IS_WAREHOUSE){
+      document.title = 'JD Smart Delivery — ' + PT('panelWh');
+      var wh1 = document.querySelector('header h1 span');
+      if(wh1) wh1.textContent = PT('panelWh');
+      var wh2 = document.querySelector('.login-card h2 span');
+      if(wh2) wh2.textContent = PT('panelWh');
+    } else {
+      document.title = 'JD Smart Delivery — Fleet Panel';
+    }
     document.querySelectorAll('.lang-btn').forEach(function(b){
       b.classList.toggle('sel', b.getAttribute('data-plang') === panelLang);
     });
@@ -1285,13 +1298,6 @@
     panelLang = lang;
     try{ localStorage.setItem('hk_panel_lang_v1', lang); }catch(e){}
     applyPanelLang();
-  if(IS_WAREHOUSE){
-    document.title = 'JD Smart Delivery — Warehouse Manager Panel';
-    var wh1 = document.querySelector('header h1 span');
-    if(wh1) wh1.textContent = 'Warehouse Manager Panel';
-    var wh2 = document.querySelector('.login-card h2 span');
-    if(wh2) wh2.textContent = 'Warehouse Manager Panel';
-  }
     /* dynamic lists carry the language — rebuild them now */
     fbSig = null; chatSigs = {}; alertSig = null;
     if(signedIn) render(lastPeople, Date.now());
@@ -1484,6 +1490,14 @@
       auth.onIdTokenChanged(function(user){ if(user) user.getIdToken().then(setToken).catch(function(){}); });
     }
   }
+  function authErrText(err, fallbackKey){
+    var code = (err && err.code) ? String(err.code) : '';
+    if(/invalid-credential|wrong-password|user-not-found|invalid-login-credentials/.test(code)) return PT('authWrong');
+    if(/network-request-failed/.test(code)) return PT('authNetwork');
+    if(/too-many-requests/.test(code)) return PT('authTooMany');
+    if(/invalid-email/.test(code)) return PT('authBadEmail');
+    return PT(fallbackKey || 'signInFail');
+  }
   document.getElementById('loginForm').addEventListener('submit', function(ev){
     ev.preventDefault();
     elLoginError.style.display = 'none';
@@ -1491,8 +1505,11 @@
     if(!auth){ return; }
     var email = document.getElementById('loginEmail').value.trim();
     var pw = document.getElementById('loginPassword').value;
+    var btn = document.getElementById('loginBtn');
+    btn.disabled = true; btn.textContent = PT('signingIn');
     auth.signInWithEmailAndPassword(email, pw).catch(function(err){
-      elLoginError.textContent = (err && err.message) ? err.message : PT('signInFail');
+      btn.disabled = false; btn.textContent = PT('signIn');
+      elLoginError.textContent = authErrText(err, 'signInFail');
       elLoginError.style.display = 'block';
     });
   });
@@ -1522,11 +1539,15 @@
       elLoginError.style.display = 'block';
       return;
     }
+    var fbtn = document.getElementById('forgotBtn');
+    fbtn.disabled = true;
     auth.sendPasswordResetEmail(email).then(function(){
+      fbtn.disabled = false;
       elLoginOk.textContent = PT('resetSent');
       elLoginOk.style.display = 'block';
     }).catch(function(err){
-      elLoginError.textContent = (err && err.message) ? err.message : PT('resetFail');
+      fbtn.disabled = false;
+      elLoginError.textContent = authErrText(err, 'resetFail');
       elLoginError.style.display = 'block';
     });
   });
@@ -1570,7 +1591,7 @@
       document.getElementById('pwConfirm').value = '';
       pwShowMsg(PT('pwChanged'), true);
     }).catch(function(err){
-      pwShowMsg((err && err.message) ? err.message : PT('pwChangeFail'), false);
+      pwShowMsg(authErrText(err, 'pwChangeFail'), false);
     });
   });
 
@@ -1620,7 +1641,7 @@
     if(d.getFullYear()!==today.getFullYear()||d.getMonth()!==today.getMonth()||d.getDate()!==today.getDate())
       clock = d.toLocaleDateString([], { day:'numeric', month:'short' }) + ', ' + clock;
     var mins = Math.max(0, Math.round((now-ts)/60000));
-    var dur = mins < 60 ? PT('agoM',{n:mins}) : (Math.floor(mins/60) + 'h ' + (mins%60) + 'm ago');
+    var dur = mins < 60 ? PT('agoM',{n:mins}) : PT('durHm', { h: Math.floor(mins/60), m: mins%60 });
     return PT('offlineSince', { clock: clock, t: dur });
   }
   function statusOf(p, now){
@@ -1764,7 +1785,7 @@
     map = L.map('fleetMap').setView([25.27, 55.35], 10);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+      attribution: 'Esri World Street Map'
     }).addTo(map);
     if(window.HKMapUI){
       mapCtls = HKMapUI.addControls(map, document.getElementById('fleetMap'), {
@@ -1786,9 +1807,9 @@
       .then(function(j){ if(!j||typeof j!=='object') return;
         Object.keys(j).forEach(function(k){ var o=j[k]; if(!o||!o.name||sharedMk[k]) return;
           var html='<div style="text-align:center;pointer-events:none;"><div style="font-size:28px;line-height:1;">⭐</div>'+
-            '<div style="display:inline-block;max-width:180px;background:#e65100;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;">'+String(o.name).replace(/</g,'&lt;')+'</div></div>';
+            '<div style="display:inline-block;max-width:180px;background:#e65100;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;">'+escapeHtml(o.name)+'</div></div>';
           var m=L.marker([Number(o.lat),Number(o.lng)],{icon:L.divIcon({className:'hk-shared-place',html:html,iconSize:[190,56],iconAnchor:[95,28]})}).addTo(map);
-          m.bindPopup('<strong>⭐ '+String(o.name).replace(/</g,'&lt;')+'</strong>'+(o.savedByName?'<br>Saved by '+String(o.savedByName).replace(/</g,'&lt;'):''));
+          m.bindPopup('<strong>⭐ '+escapeHtml(o.name)+'</strong>'+(o.savedByName?'<br>'+escapeHtml(PT('savedBy',{name:o.savedByName})):''));
           sharedMk[k]=m; }); }).catch(function(){}); }
       loadShared(); setInterval(loadShared,300000); })();
     var hkResumeTimer = null;
@@ -1814,9 +1835,10 @@
           var lat=pos.coords.latitude, lng=pos.coords.longitude;
           if(typeof lat!=='number' || typeof lng!=='number') return;
           if(!ownMk){
-            var html='<div class="hk-gm-own"><div class="hk-gm-dot"></div><div class="hk-gm-label">GM \u2022 You</div></div>';
+            var ownLabel = IS_WAREHOUSE ? PT('ownYouWh') : ('GM \u2022 ' + PT('ownYou'));
+            var html='<div class="hk-gm-own"><div class="hk-gm-dot"></div><div class="hk-gm-label">'+escapeHtml(ownLabel)+'</div></div>';
             ownMk=L.marker([lat,lng],{icon:L.divIcon({className:'',html:html,iconSize:[110,58],iconAnchor:[55,29]}),zIndexOffset:1000}).addTo(map);
-            ownMk.bindPopup('<strong>GM \u2022 You</strong>');
+            ownMk.bindPopup('<strong>'+escapeHtml(ownLabel)+'</strong>');
           } else ownMk.setLatLng([lat,lng]);
         }, function(){}, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
       }catch(e){}
@@ -2092,7 +2114,7 @@
     });
     var jobs = Object.keys(driverByToken).map(function(token){
       return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json')
-        .then(function(r){ return r.json(); })
+        .then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); return r.json(); })
         .then(function(chatObj){
           var msgs = sortedChatMsgs(chatObj);
           var sig = chatMsgSig(msgs);
@@ -2115,7 +2137,7 @@
     return fetch(HK_FIREBASE_BASE + '/live/' + encodeURIComponent(token) + '/chat.json', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: 'gm', text: text, ts: Date.now(), lang: panelLang })
-    }).then(function(){ input._hkSending = false; return refreshChats(); }).catch(function(){ input._hkSending = false; if(!input.value){ input.value = text; chatDrafts[token] = text; } });
+    }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); input._hkSending = false; return refreshChats(); }).catch(function(){ input._hkSending = false; if(!input.value){ input.value = text; chatDrafts[token] = text; } });
   }
 
   /* v2.4: customer emoji-face feedback lives at
@@ -2188,7 +2210,7 @@
       row.appendChild(head);
       if(f.customerName){
         var nm = document.createElement('div'); nm.className = 'fb-comment';
-        nm.textContent = '👤 1. Customer name = ' + f.customerName;
+        nm.textContent = '👤 ' + PT('fbName') + ' ' + f.customerName;
         row.appendChild(nm);
       }
       if(f.customerNumber){
@@ -2201,7 +2223,7 @@
       }
       if(f.comment){
         var cm = document.createElement('div'); cm.className = 'fb-comment';
-        cm.textContent = '2. Your comments = ' + f.comment;
+        cm.textContent = PT('fbComments') + ' ' + f.comment;
         row.appendChild(cm);
       }
       card.appendChild(row);
@@ -2328,7 +2350,10 @@
         btns.appendChild(call);
         var wa = document.createElement('a');
         wa.className = 'alert-wa';
-        wa.href = 'https://wa.me/' + phone.replace(/[^0-9]/g, '');
+        var waD = phone.replace(/[^0-9]/g, '');
+        if(waD.indexOf('00') === 0) waD = waD.slice(2);
+        if(waD.charAt(0) === '0') waD = '971' + waD.slice(1);
+        wa.href = 'https://wa.me/' + waD;
         wa.target = '_blank'; wa.rel = 'noopener';
         wa.textContent = PT('alertWhatsApp');
         btns.appendChild(wa);
@@ -2392,7 +2417,7 @@
         }
         applyMarkerFacing(p.id);
         mk.bindPopup('<strong>' + escapeHtml(p.name || p.id) + '</strong>' +
-          (typeof p.speedKmh === 'number' ? '<br>' + smoothSpeedFor(p) + ' km/h' : '') +
+          (conn && typeof p.speedKmh === 'number' ? '<br>' + smoothSpeedFor(p) + ' km/h' : '') +
           '<br>' + escapeHtml(st.text));
       }
     });
@@ -2467,11 +2492,14 @@
       var sub = document.createElement('small');
       sub.textContent = pinsLine(p);
       stBox.appendChild(sub);
-      var rm = document.createElement('button');
-      rm.type = 'button'; rm.className = 'rm-btn'; rm.textContent = PT('remove');
-      rm.setAttribute('data-remove-id', p.id);
-      rm.addEventListener('click', function(ev){ ev.stopPropagation(); removePerson(p); });
-      row.appendChild(ic); row.appendChild(mid); row.appendChild(stBox); row.appendChild(rm);
+      row.appendChild(ic); row.appendChild(mid); row.appendChild(stBox);
+      if(!IS_WAREHOUSE){
+        var rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'rm-btn'; rm.textContent = PT('remove');
+        rm.setAttribute('data-remove-id', p.id);
+        rm.addEventListener('click', function(ev){ ev.stopPropagation(); removePerson(p); });
+        row.appendChild(rm);
+      }
       var chatsEl = buildChats(p);
       if(chatsEl) row.appendChild(chatsEl);
       row.addEventListener('click', function(){ focusPerson(p); });
@@ -2502,7 +2530,7 @@
         }
         render(arr, Date.now());
       })
-      .catch(function(){ if(signedIn) elMsg.textContent = PT('serverRetry'); });
+      .catch(function(){ if(signedIn){ if(lastPeople.length) render(lastPeople, Date.now()); elMsg.textContent = PT('serverRetry'); } });
   }
 
   window.HKFleet = {

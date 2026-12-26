@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JD Smart Delivery System - Privacy Policy</title>
-<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 18px;line-height:1.65;color:#16303f}h1{color:#0a2540}h2{color:#00695c;margin-top:28px}</style>
+<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 18px;line-height:1.65;color:#16303f;overflow-wrap:anywhere}h1{color:#0a2540}h2{color:#00695c;margin-top:28px}</style>
 </head>
 <body>
 <h1>JD Smart Delivery System - Privacy Policy</h1>
@@ -24,21 +24,34 @@ Company managers use a panel to see drivers and orders.</p>
 <li><strong>Precise location (GPS)</strong> of a logged-in driver,
 including in the background during a delivery run.</li>
 <li><strong>Account details</strong> given by the company, such as
-driver name/ID and PIN login.</li>
+driver name/ID and PIN login, panel (manager / warehouse) email
+login, and driver phone number, vehicle plate and profile photo if
+the company adds them.</li>
 <li><strong>Delivery details</strong> entered by the company or
 customer, such as customer name, shop name, phone number, invoice
 number and delivery location.</li>
 <li><strong>App activity</strong> needed to run the service, such as
-delivery status (on the way / delivered) and feedback a customer
-chooses to send.</li>
+delivery status (on the way / delivered), battery level shown to the
+company panel, and daily pin / delivered counts and saved delivery
+places.</li>
+<li><strong>Chat messages</strong> sent between the customer, the
+driver and the company office on a delivery link.</li>
+<li><strong>Customer feedback</strong> after a delivery: the face
+rating, and the customer name and comment if the customer types
+them. The feedback also carries the phone number the delivery link
+was sent to, so the company knows which delivery it belongs to.</li>
+<li><strong>Accident alert details</strong> if the optional SOS /
+accident alert is used: alert time and location, driver phone, and
+the family emergency name and number the driver saved.</li>
 <li><strong>Microphone audio</strong> only for the optional voice SOS
 feature ("help me") when the driver turns it on. Audio is used on the
 phone to detect the SOS phrase and is not recorded or uploaded.</li>
 <li><strong>SMS</strong> only for the optional accident alert, to text
 the family number the driver saved. The app does not read SMS.</li>
 </ul>
-<p>The app does not collect contacts, photos or files, and it
-contains no advertising.</p>
+<p>The app does not collect contacts or files, and it contains no
+advertising. The only photo used is a driver profile photo if the
+company adds one.</p>
 
 <h2>Why location is collected</h2>
 <p>Live location is the core feature. The company panel shows where
@@ -50,19 +63,43 @@ phone screen is off or another app is open during a delivery run.</p>
 <h2>Who can see the data</h2>
 <ul>
 <li>The driver's own company (manager / warehouse panel).</li>
-<li>The customer being delivered to, through his private link, for
-his own delivery only.</li>
-<li>Service providers that host the database and maps, only to run
-the service.</li>
+<li>The customer being delivered to, through his private link. That
+link shows the driver's live location, name, phone number, vehicle
+plate, photo (if added) and speed for that delivery. Anyone the
+customer forwards the link to can open it, so customers should not
+share it.</li>
 </ul>
 <p>Location data is never sold and is not used for advertising or
 marketing.</p>
 
+<h2>Service providers</h2>
+<p>To run the service, some data is processed by providers:</p>
+<ul>
+<li><strong>Firebase (Google)</strong> hosts the database and panel
+sign-in.</li>
+<li><strong>Google Maps</strong> provides the traffic map, place
+search and route / traffic times. Map requests include the map area
+being viewed.</li>
+<li><strong>OpenStreetMap services</strong> (map tiles, Nominatim,
+OSRM, Photon, Overpass), <strong>Esri</strong>, <strong>OpenTopoMap</strong>
+and <strong>OpenFreeMap</strong> provide map tiles, road names, place
+search and route lines. Route requests include the driver and
+destination coordinates.</li>
+<li><strong>MyMemory</strong> translates chat messages when the
+reader's language is different. The message text is sent to that
+translation service, so do not put passwords or other secrets in
+chat.</li>
+</ul>
+<p>A manager's own location marker on the panel map is shown in the
+manager's browser only; it is not stored in the company database.</p>
+
 <h2>How long data is kept</h2>
 <p>Live location is replaced continuously while the driver is on
-duty. Delivery records and location history are kept for the
-company's own records and can be deleted by the company or on
-request to the developer.</p>
+duty, and the last known place may remain on the company panel.
+Delivery records, chat messages, feedback, saved places and daily
+history are kept for the company's own records until the company
+deletes them or deletion is requested from the developer. There is
+no automatic deletion date.</p>
 
 <h2>Your choices and deletion</h2>
 <p>A driver can stop sharing by logging out / turning duty off in the
@@ -74,7 +111,8 @@ the company must keep it for legal or accounting reasons.</p>
 
 <h2>Security</h2>
 <p>Data is sent over encrypted connections (HTTPS). Customer links
-use long private tokens. Panel access requires a company login.</p>
+use long private tokens and only open that delivery. Panel access
+requires a company login.</p>
 
 <h2>Children</h2>
 <p>This is a business delivery app and is not directed at children.</p>

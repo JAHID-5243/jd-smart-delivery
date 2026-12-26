@@ -60,7 +60,7 @@
       '.hk-jam-pill{position:absolute;left:12px;top:54px;z-index:50;display:none;pointer-events:none;background:rgba(127,29,29,.92);color:#fff;border-radius:999px;padding:6px 13px;font:800 15px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
       '.hk-speed-pill{position:absolute;left:12px;bottom:12px;z-index:50;pointer-events:none;background:rgba(10,40,35,.88);color:#fff;border-radius:999px;padding:6px 13px;font:800 15px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
       '.hk-gsearch{position:absolute;top:8px;left:8px;right:64px;z-index:50;display:flex;gap:6px}',
-      '.hk-gsearch input{flex:1;min-width:0;height:38px;border:none;border-radius:999px;padding:0 14px;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.35);outline:none}',
+      '.hk-gsearch input{flex:1;min-width:0;height:38px;border:none;border-radius:999px;padding:0 14px;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.35);outline:none}',
       '.hk-layers-btn{position:static;flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#fff;color:#173a35;font-size:20px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer}',
       '.hk-layers-panel{position:absolute;right:68px;top:64px;z-index:1000;display:none;background:#fff;border-radius:14px;padding:10px;box-shadow:0 2px 14px rgba(0,0,0,.4);font:700 14px system-ui,sans-serif;color:#173a35;min-width:190px}',
       '.hk-layers-panel.hk-show{display:block}',
@@ -72,6 +72,50 @@
     document.head.appendChild(style);
   }
 
+  var HK_T = {
+    en:{traffic:'Traffic',loading:'Loading\u2026',show:'Show Google live traffic',back:'Back to the live delivery map',
+      loadFail:'Google traffic could not load. The live delivery map is still working.',
+      authFail:'Google traffic is unavailable right now. The live delivery map is still working.',
+      toGo:'~{t} to go',jam:'Jam +{n} min \u00B7 total {t}',noJam:'No jam \u00B7 {t}',
+      search:'Search a place\u2026',mapType:'Map type',def:'Default',sat:'Satellite',ter:'Terrain',
+      street:'Street View',bldg:'Raised buildings',noStreet:'No Street View photo near here.'},
+    bn:{traffic:'\u099F\u09CD\u09B0\u09BE\u09AB\u09BF\u0995',loading:'\u09B2\u09CB\u09A1 \u09B9\u099A\u09CD\u099B\u09C7\u2026',show:'Google live traffic \u09A6\u09C7\u0996\u09C1\u09A8',back:'Live delivery map-\u098F \u09AB\u09BF\u09B0\u09C1\u09A8',
+      loadFail:'Google traffic \u09B2\u09CB\u09A1 \u09B9\u09AF\u09BC\u09A8\u09BF\u0964 Live delivery map \u099A\u09B2\u099B\u09C7\u0964',
+      authFail:'Google traffic \u098F\u0996\u09A8 \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u09AF\u09BE\u099A\u09CD\u099B\u09C7 \u09A8\u09BE\u0964 Live delivery map \u099A\u09B2\u099B\u09C7\u0964',
+      toGo:'\u0986\u09B0\u0993 ~{t} \u09B2\u09BE\u0997\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7',jam:'\u099C\u09CD\u09AF\u09BE\u09AE +{n} \u09AE\u09BF\u09A8\u09BF\u099F \u00B7 \u09AE\u09CB\u099F {t}',noJam:'\u099C\u09CD\u09AF\u09BE\u09AE \u09A8\u09C7\u0987 \u00B7 {t}',
+      search:'\u099C\u09BE\u09AF\u09BC\u0997\u09BE \u0996\u09C1\u0981\u099C\u09C1\u09A8\u2026',mapType:'Map-\u098F\u09B0 \u09A7\u09B0\u09A8',def:'Default',sat:'Satellite',ter:'Terrain',
+      street:'Street View',bldg:'Raised buildings',noStreet:'\u098F\u0996\u09BE\u09A8\u09C7 Street View \u099B\u09AC\u09BF \u09A8\u09C7\u0987\u0964'},
+    ar:{traffic:'\u0627\u0644\u0645\u0631\u0648\u0631',loading:'\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0645\u064A\u0644\u2026',show:'\u0625\u0638\u0647\u0627\u0631 \u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',back:'\u0627\u0644\u0639\u0648\u062F\u0629 \u0625\u0644\u0649 \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
+      loadFail:'\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google. \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \u062A\u0639\u0645\u0644.',
+      authFail:'\u062D\u0631\u0643\u0629 \u0645\u0631\u0648\u0631 Google \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0627\u0644\u0622\u0646. \u062E\u0631\u064A\u0637\u0629 \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \u062A\u0639\u0645\u0644.',
+      toGo:'\u062A\u0628\u0642\u0651\u0649 ~{t}',jam:'\u0627\u0632\u062F\u062D\u0627\u0645 +{n} \u062F\u0642\u064A\u0642\u0629 \u00B7 \u0627\u0644\u0645\u062C\u0645\u0648\u0639 {t}',noJam:'\u0644\u0627 \u0627\u0632\u062F\u062D\u0627\u0645 \u00B7 {t}',
+      search:'\u0627\u0628\u062D\u062B \u0639\u0646 \u0645\u0643\u0627\u0646\u2026',mapType:'\u0646\u0648\u0639 \u0627\u0644\u062E\u0631\u064A\u0637\u0629',def:'\u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A',sat:'\u0642\u0645\u0631 \u0635\u0646\u0627\u0639\u064A',ter:'\u0627\u0644\u062A\u0636\u0627\u0631\u064A\u0633',
+      street:'Street View',bldg:'\u0645\u0628\u0627\u0646\u064D \u0645\u0631\u062A\u0641\u0639\u0629',noStreet:'\u0644\u0627 \u062A\u0648\u062C\u062F \u0635\u0648\u0631\u0629 Street View \u0628\u0627\u0644\u0642\u0631\u0628 \u0645\u0646 \u0647\u0646\u0627.'},
+    hi:{traffic:'\u091F\u094D\u0930\u0948\u092B\u093C\u093F\u0915',loading:'\u0932\u094B\u0921 \u0939\u094B \u0930\u0939\u093E \u0939\u0948\u2026',show:'Google live traffic \u0926\u0947\u0916\u0947\u0902',back:'Live delivery map \u092A\u0930 \u0935\u093E\u092A\u0938',
+      loadFail:'Google traffic \u0932\u094B\u0921 \u0928\u0939\u0940\u0902 \u0939\u0941\u0906\u0964 Live delivery map \u091A\u0932 \u0930\u0939\u093E \u0939\u0948\u0964',
+      authFail:'Google traffic \u0905\u092D\u0940 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928\u0939\u0940\u0902\u0964 Live delivery map \u091A\u0932 \u0930\u0939\u093E \u0939\u0948\u0964',
+      toGo:'~{t} \u0914\u0930',jam:'\u091C\u093E\u092E +{n} \u092E\u093F\u0928\u091F \u00B7 \u0915\u0941\u0932 {t}',noJam:'\u091C\u093E\u092E \u0928\u0939\u0940\u0902 \u00B7 {t}',
+      search:'\u091C\u0917\u0939 \u0916\u094B\u091C\u0947\u0902\u2026',mapType:'Map \u0915\u093E \u092A\u094D\u0930\u0915\u093E\u0930',def:'Default',sat:'Satellite',ter:'Terrain',
+      street:'Street View',bldg:'Raised buildings',noStreet:'\u092F\u0939\u093E\u0901 \u092A\u093E\u0938 Street View \u092B\u093C\u094B\u091F\u094B \u0928\u0939\u0940\u0902\u0964'},
+    ml:{traffic:'\u0D1F\u0D4D\u0D30\u0D3E\u0D2B\u0D3F\u0D15\u0D4D',loading:'\u0D32\u0D4B\u0D21\u0D4D \u0D1A\u0D46\u0D2F\u0D4D\u0D2F\u0D41\u0D28\u0D4D\u0D28\u0D41\u2026',show:'Google live traffic \u0D15\u0D3E\u0D23\u0D3F\u0D15\u0D4D\u0D15\u0D42',back:'Live delivery map-\u0D32\u0D47\u0D15\u0D4D\u0D15\u0D4D \u0D2E\u0D1F\u0D19\u0D4D\u0D19\u0D42',
+      loadFail:'Google traffic \u0D32\u0D4B\u0D21\u0D4D \u0D1A\u0D46\u0D2F\u0D4D\u0D2F\u0D3E\u0D7B \u0D15\u0D34\u0D3F\u0D1E\u0D4D\u0D1E\u0D3F\u0D32\u0D4D\u0D32. Live delivery map \u0D2A\u0D4D\u0D30\u0D35\u0D7C\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D41\u0D28\u0D4D\u0D28\u0D41.',
+      authFail:'Google traffic \u0D07\u0D2A\u0D4D\u0D2A\u0D4B\u0D7E \u0D32\u0D2D\u0D4D\u0D2F\u0D2E\u0D32\u0D4D\u0D32. Live delivery map \u0D2A\u0D4D\u0D30\u0D35\u0D7C\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D41\u0D28\u0D4D\u0D28\u0D41.',
+      toGo:'~{t} \u0D15\u0D42\u0D1F\u0D3F',jam:'\u0D17\u0D24\u0D3E\u0D17\u0D24\u0D15\u0D4D\u0D15\u0D41\u0D30\u0D41\u0D15\u0D4D\u0D15\u0D4D +{n} \u0D2E\u0D3F\u0D28\u0D3F\u0D31\u0D4D\u0D31\u0D4D \u00B7 \u0D06\u0D15\u0D46 {t}',noJam:'\u0D15\u0D41\u0D30\u0D41\u0D15\u0D4D\u0D15\u0D3F\u0D32\u0D4D\u0D32 \u00B7 {t}',
+      search:'\u0D38\u0D4D\u0D25\u0D32\u0D02 \u0D24\u0D3F\u0D30\u0D2F\u0D41\u0D15\u2026',mapType:'Map \u0D24\u0D30\u0D02',def:'Default',sat:'Satellite',ter:'Terrain',
+      street:'Street View',bldg:'Raised buildings',noStreet:'\u0D07\u0D35\u0D3F\u0D1F\u0D46 Street View \u0D1A\u0D3F\u0D24\u0D4D\u0D30\u0D2E\u0D3F\u0D32\u0D4D\u0D32.'},
+    zh:{traffic:'\u4EA4\u901A',loading:'\u52A0\u8F7D\u4E2D\u2026',show:'\u663E\u793A Google \u5B9E\u65F6\u4EA4\u901A',back:'\u8FD4\u56DE\u5B9E\u65F6\u914D\u9001\u5730\u56FE',
+      loadFail:'Google \u4EA4\u901A\u65E0\u6CD5\u52A0\u8F7D\u3002\u5B9E\u65F6\u914D\u9001\u5730\u56FE\u4ECD\u53EF\u4F7F\u7528\u3002',
+      authFail:'Google \u4EA4\u901A\u76EE\u524D\u4E0D\u53EF\u7528\u3002\u5B9E\u65F6\u914D\u9001\u5730\u56FE\u4ECD\u53EF\u4F7F\u7528\u3002',
+      toGo:'\u8FD8\u9700\u7EA6 {t}',jam:'\u62E5\u5835 +{n} \u5206\u949F \u00B7 \u5171 {t}',noJam:'\u65E0\u62E5\u5835 \u00B7 {t}',
+      search:'\u641C\u7D22\u5730\u70B9\u2026',mapType:'\u5730\u56FE\u7C7B\u578B',def:'\u9ED8\u8BA4',sat:'\u536B\u661F',ter:'\u5730\u5F62',
+      street:'Street View',bldg:'\u7ACB\u4F53\u5EFA\u7B51',noStreet:'\u9644\u8FD1\u6CA1\u6709 Street View \u7167\u7247\u3002'}
+  };
+  function hkT(key, vals){
+    var lang = ((document.documentElement && document.documentElement.lang) || 'en').slice(0,2);
+    var t = (HK_T[lang] && HK_T[lang][key]) || HK_T.en[key] || key;
+    if(vals) for(var k in vals) t = t.split('{'+k+'}').join(vals[k]);
+    return t;
+  }
   function keyReady() {
     return GOOGLE_MAPS_KEY && GOOGLE_MAPS_KEY.indexOf('__HK_') !== 0;
   }
@@ -272,7 +316,7 @@
     van=van||{};var src=safeImgSrc(van.src),photo=safeImgSrc(van.photo),car=String(van.car||'').slice(0,40);
     var nm=String(van.name||'').slice(0,40);
     var mk=String(van.mark||'JD').slice(0,2).toUpperCase(); if(mk==='HK'||!mk)mk='JD';
-    return '<div class="hk-van-wrap"'+(van.offline?' style="opacity:.82;filter:grayscale(1)"':'')+'>'+FALLBACK_VAN.replace('>JD<','>'+mk+'<')+
+    return '<div class="hk-van-wrap"'+(van.offline?' style="opacity:.82;filter:grayscale(1)"':'')+'>'+FALLBACK_VAN.replace('>JD<','>'+escA(mk)+'<')+
       (nm?'<span class="hk-van-name"'+(van.offline?' style="background:#5b6570"':'')+'>'+escA(nm)+(van.offline?' ⚫':'')+'</span>':'')+
       (photo?'<img class="hk-van-photo" src="'+escA(photo)+'" alt="">':'')+
       (car?'<span class="hk-van-plate">'+escA(car)+'</span>':'')+'</div>';
@@ -637,7 +681,7 @@
       hkFetchJson(url, null, 6000).then(function (j) {
         busy = false;
         var d = j && j.routes && j.routes[0] && j.routes[0].duration;
-        if (d > 0) show('\uD83D\uDEA6 ~' + hkFmtMin(d) + ' to go');
+        if (d > 0) show('\uD83D\uDEA6 ' + hkT('toGo', { t: hkFmtMin(d) }));
       }).catch(function () { busy = false; });
     }
     return {
@@ -649,7 +693,7 @@
            getCustomerEta and keeps real time. */
         if (typeof getCustomerEta === 'function') {
           var cm = null; try { cm = getCustomerEta(); } catch (e) {}
-          if (cm != null && cm > 0) show('\uD83D\uDEA6 ~' + hkFmtMin(cm * 60) + ' to go');
+          if (cm != null && cm > 0) show('\uD83D\uDEA6 ' + hkT('toGo', { t: hkFmtMin(cm * 60) }));
           else el.style.display = 'none';
           return;
         }
@@ -678,9 +722,9 @@
                 var total = leg.duration_in_traffic.value;
                 var normal = leg.duration ? leg.duration.value : total;
                 var delay = Math.round((total - normal) / 60);
-                show(delay >= 2
-                  ? '\uD83D\uDEA6 Jam +' + delay + ' min \u00B7 total ' + hkFmtMin(total)
-                  : '\uD83D\uDEA6 No jam \u00B7 ' + hkFmtMin(total));
+                show('\uD83D\uDEA6 ' + (delay >= 2
+                  ? hkT('jam', { n: delay, t: hkFmtMin(total) })
+                  : hkT('noJam', { t: hkFmtMin(total) })));
               } else {
                 deniedUntil = Date.now() + 600000; /* API off: don't hammer */
                 osrmTotal(origin, dest);
@@ -728,7 +772,8 @@
   }
   function makeSearch(parent,onPlace,getBias){
     var wrap=document.createElement('div');wrap.className='hk-gsearch';
-    wrap.innerHTML='<input type="search" placeholder="Search a place…" aria-label="Search a place"><button type="button" aria-label="Search">🔍</button><div class="hk-gsearch-res"></div>';
+    wrap.innerHTML='<input type="search"><button type="button" aria-label="Search">🔍</button><div class="hk-gsearch-res"></div>';
+    var _si=wrap.querySelector('input'); _si.placeholder=hkT('search'); _si.setAttribute('aria-label',hkT('search'));
     parent.appendChild(wrap);
     var input=wrap.querySelector('input'),resBox=wrap.querySelector('.hk-gsearch-res'),seq=0,timer=null;
     function showMsg(t){resBox.innerHTML='';var d=document.createElement('div');d.className='hk-gsearch-msg';d.textContent=t;resBox.appendChild(d);resBox.style.display='block';}
@@ -792,16 +837,19 @@
   function makeLayers(parent, maps, state, onMsg, panelParent) {
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'hk-layers-btn'; btn.textContent = '🗺️';
-    btn.title = 'Map type'; btn.setAttribute('aria-label', 'Map type');
+    btn.title = hkT('mapType'); btn.setAttribute('aria-label', hkT('mapType'));
     var panel = document.createElement('div');
     panel.className = 'hk-layers-panel';
-    panel.innerHTML = '<div style="padding:2px 8px 6px">Map type</div>' +
-      '<button type="button" data-t="default">🗺️ Default</button>' +
-      '<button type="button" data-t="satellite">🛰️ Satellite</button>' +
-      '<button type="button" data-t="terrain">⛰️ Terrain</button>' +
-      '<button type="button" data-t="traffic">🚦 Traffic</button>' +
-      '<button type="button" data-t="streetview">🧍 Street View</button>' +
-      '<button type="button" data-t="buildings">🏢 Raised buildings</button>';
+    panel.innerHTML = '<div style="padding:2px 8px 6px"></div>' +
+      '<button type="button" data-t="default">🗺️ </button>' +
+      '<button type="button" data-t="satellite">🛰️ </button>' +
+      '<button type="button" data-t="terrain">⛰️ </button>' +
+      '<button type="button" data-t="traffic">🚦 </button>' +
+      '<button type="button" data-t="streetview">🧍 </button>' +
+      '<button type="button" data-t="buildings">🏢 </button>';
+    panel.children[0].textContent = hkT('mapType');
+    var _lb = { default:'def', satellite:'sat', terrain:'ter', traffic:'traffic', streetview:'street', buildings:'bldg' };
+    panel.querySelectorAll('button').forEach(function(b){ b.appendChild(document.createTextNode(hkT(_lb[b.getAttribute('data-t')]))); });
     function mark() {
       panel.querySelectorAll('button').forEach(function (b) {
         var t = b.getAttribute('data-t');
@@ -847,7 +895,7 @@
                 { location: c, radius: 150 }, function (data, status) {
                   if (status === 'OK' && data && data.location) {
                     pano.setPano(data.location.pano); showPano();
-                  } else if (onMsg) onMsg('No Street View photo near here.');
+                  } else if (onMsg) onMsg(hkT('noStreet'));
                 });
             } else if (pano) { pano.setPosition(c); showPano(); }
           }
@@ -1581,9 +1629,9 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'hk-traffic-btn';
-    button.textContent = '🚦 Traffic';
-    button.title = 'Show Google live traffic';
-    button.setAttribute('aria-label', 'Show Google live traffic');
+    button.textContent = '🚦 ' + hkT('traffic');
+    button.title = hkT('show');
+    button.setAttribute('aria-label', hkT('show'));
     button.setAttribute('aria-pressed', 'false');
 
     var overlay = document.createElement('div');
@@ -1860,8 +1908,8 @@
       container.classList.toggle('hk-traffic-open', on);
       overlay.classList.toggle('hk-show', on);
       button.classList.toggle('hk-on', on);
-      button.textContent = on ? '✕ Traffic' : '🚦 Traffic';
-      button.title = on ? 'Back to the live delivery map' : 'Show Google live traffic';
+      button.textContent = (on ? '✕ ' : '🚦 ') + hkT('traffic');
+      button.title = on ? hkT('back') : hkT('show');
       button.setAttribute('aria-label', button.title);
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       recenterBtn.classList.toggle('hk-show', on && !follow);
@@ -1888,13 +1936,13 @@
     document.addEventListener('hk-google-auth-failure', function () {
       if (!visible) return;
       setVisible(false);
-      showMessage('Google traffic is unavailable right now. The live delivery map is still working.');
+      showMessage(hkT('authFail'));
     });
 
     function openTraffic() {
       if (visible || button.disabled) return;
       button.disabled = true;
-      button.textContent = '🚦 Loading…';
+      button.textContent = '🚦 ' + hkT('loading');
       loadGoogle().then(function (maps) {
         if (!googleState) {
           var v0 = liveView(map, opts);
@@ -1935,7 +1983,7 @@
       }).catch(function () {
         button.disabled = false;
         setVisible(false);
-        showMessage('Google traffic could not load. The live delivery map is still working.');
+        showMessage(hkT('loadFail'));
       });
     }
     button.addEventListener('click', function () {

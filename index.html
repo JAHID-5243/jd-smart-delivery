@@ -85,7 +85,7 @@
      one tap submits (v2.3 was stars + submit button) */
   #vFeedback{margin:14px 0 4px;background:#fff;border:2px solid #0b5fa5;border-radius:16px;padding:18px 14px;text-align:center;box-shadow:0 4px 18px rgba(11,95,165,.18);}
   #vFbTitle{font-size:1.35rem;margin:0 0 10px;}
-  #vFbFaces{display:flex;justify-content:center;gap:4px;margin:6px 0 2px;}
+  #vFbFaces{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0 2px;}
   .fb-face{font-size:52px;line-height:1.15;background:none;border:none;cursor:pointer;padding:6px 5px;font-family:inherit;filter:grayscale(.55);opacity:.62;transition:transform .12s,opacity .12s,filter .12s;-webkit-tap-highlight-color:transparent;}
   .fb-face:active{transform:scale(1.18);}
   .fb-face.on{filter:none;opacity:1;transform:scale(1.22);}
@@ -172,6 +172,7 @@
       <button id="vChatSend" type="button"></button>
     </div>
   </div>
+  <p style="text-align:center;margin:20px 0 0;"><a id="vPrivacy" href="privacy-policy.html" style="color:#0b5fa5;font-weight:700;">Privacy Policy</a></p>
 </div>
 
 <script src="maplibre-gl.js"></script>
@@ -620,7 +621,7 @@
           map.gl.addSource('hk-osm', {
             type: 'raster', tiles: [self.url], tileSize: 512,
             maxzoom: self.opts.maxZoom || 18,
-            attribution: '© OpenStreetMap contributors'
+            attribution: self.opts.attribution || '© OpenStreetMap contributors'
           });
           map.gl.addLayer({ id: 'hk-osm-layer', type: 'raster', source: 'hk-osm' }); try{ if(map.gl.getLayer('hk-buildings')) map.gl.moveLayer('hk-buildings'); }catch(e){}
         }
@@ -1073,7 +1074,10 @@
       fbPh: 'কিছু লিখতে চাইলে লিখুন (ইচ্ছা হলে)…',
       fbSubmit: 'Comment পাঠান',
       fbThanks: '🙏 ধন্যবাদ! আপনার feedback পৌঁছেছে।',
-      fbError: 'পাঠানো যায়নি — আবার চেষ্টা করুন।'
+      fbError: 'পাঠানো যায়নি — আবার চেষ্টা করুন।',
+      connTitle: '📶 Connection পাওয়া যাচ্ছে না',
+      connText: 'Internet connection চেক করুন — আবার চেষ্টা চলছে…',
+      privacy: 'Privacy Policy (গোপনীয়তা নীতি)'
     },
     en: {
       offTitle: 'This link is closed now',
@@ -1089,9 +1093,10 @@
       liveOff: '⏸ Live location is off right now',
       stale: '⚠️ Last updated {m} min ago — connection may be slow',
       ahead: '{n} more deliveries before yours',
+      aheadOne: '1 more delivery before yours',
       youNext: 'Yours is the next delivery 🎉',
       eta: 'About {m} more minutes (estimate)',
-      etaHm: 'About {h} hour(s) {m} minutes more (estimate)',
+      etaHm: 'About {h}h {m} min more (estimate)',
       distLine: '📏 {d} to go',
       stopLine: '📦 Destination: {name}',
       meNext: '🚚 Next delivery: {name}',
@@ -1113,7 +1118,10 @@
       fbPh: 'Write a comment (optional)…',
       fbSubmit: 'Send comment',
       fbThanks: '🙏 Thank you! Your feedback has been received.',
-      fbError: 'Could not send — please try again.'
+      fbError: 'Could not send — please try again.',
+      connTitle: '📶 No connection',
+      connText: 'Please check your internet connection — retrying…',
+      privacy: 'Privacy Policy'
     },
     ar: {
       offTitle: 'هذا الرابط مغلق الآن',
@@ -1153,7 +1161,10 @@
       fbPh: 'اكتب تعليقًا إن أردت…',
       fbSubmit: 'إرسال التعليق',
       fbThanks: '🙏 شكرًا! وصل تقييمك.',
-      fbError: 'تعذّر الإرسال — حاول مرة أخرى.'
+      fbError: 'تعذّر الإرسال — حاول مرة أخرى.',
+      connTitle: '📶 لا يوجد اتصال',
+      connText: 'يرجى التحقق من اتصال الإنترنت — تتم إعادة المحاولة…',
+      privacy: 'سياسة الخصوصية'
     },
     hi: {
       offTitle: 'यह link अब बंद है',
@@ -1193,7 +1204,10 @@
       fbPh: 'कुछ लिखना चाहें तो लिखें (इच्छा हो तो)…',
       fbSubmit: 'Comment भेजें',
       fbThanks: '🙏 धन्यवाद! आपका feedback मिल गया।',
-      fbError: 'भेजा नहीं गया — फिर कोशिश करें।'
+      fbError: 'भेजा नहीं गया — फिर कोशिश करें।',
+      connTitle: '📶 Connection नहीं मिल रहा',
+      connText: 'Internet connection जाँचें — फिर कोशिश हो रही है…',
+      privacy: 'Privacy Policy (गोपनीयता नीति)'
     },
     ml: {
       offTitle: 'ഈ link ഇപ്പോൾ അടച്ചിരിക്കുന്നു',
@@ -1233,7 +1247,10 @@
       fbPh: 'എന്തെങ്കിലും എഴുതണമെങ്കിൽ എഴുതൂ (ഇഷ്ടമെങ്കിൽ)…',
       fbSubmit: 'Comment അയക്കൂ',
       fbThanks: '🙏 നന്ദി! നിങ്ങളുടെ feedback ലഭിച്ചു.',
-      fbError: 'അയക്കാൻ കഴിഞ്ഞില്ല — വീണ്ടും ശ്രമിക്കൂ.'
+      fbError: 'അയക്കാൻ കഴിഞ്ഞില്ല — വീണ്ടും ശ്രമിക്കൂ.',
+      connTitle: '📶 Connection ലഭിക്കുന്നില്ല',
+      connText: 'Internet connection പരിശോധിക്കൂ — വീണ്ടും ശ്രമിക്കുന്നു…',
+      privacy: 'Privacy Policy (സ്വകാര്യതാ നയം)'
     },
     zh: {
       offTitle: '此链接已关闭',
@@ -1273,7 +1290,10 @@
       fbPh: '写下您的意见（可选）…',
       fbSubmit: '发送评论',
       fbThanks: '🙏 谢谢！已收到您的反馈。',
-      fbError: '发送失败 — 请重试。'
+      fbError: '发送失败 — 请重试。',
+      connTitle: '📶 无网络连接',
+      connText: '请检查您的网络连接 — 正在重试…',
+      privacy: '隐私政策'
     }
   };
 
@@ -1520,7 +1540,7 @@
   }
   function renderContact(node, S){
     var intl = waNumber(node && node.phone);
-    if(!intl){ el.contact.style.display = 'none'; return; }
+    if(!intl || intl.length < 7 || intl.length > 15){ el.contact.style.display = 'none'; return; }
     el.contact.style.display = '';
     el.driver.textContent = fmtT(S.driverLine, { name: node.driverName || node.name || 'JD Smart Delivery' });
     el.phone.textContent = node.phone || '';
@@ -1908,7 +1928,7 @@
     map = L.map('vMap');
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+      attribution: 'Esri World Street Map'
     }).addTo(map);
     /* v2.0 controls: + / − / compass / blue live button, same as
        the driver app. Dragging or rotating hands the map to the
@@ -1993,7 +2013,7 @@
     routeCoords = latlngs.map(function(p){ return [p[0], p[1]]; });
     if(routeLine){ try{ map.removeLayer(routeLine); }catch(e){} routeLine = null; }
     routeLine = L.polyline(latlngs, dashed
-      ? { color: '#1a73e8', weight: 6, opacity: 0.9 } /* v10.25 slightly thicker */
+      ? { color: '#1a73e8', weight: 6, opacity: 0.9, dashArray: '2 2' } /* straight fallback: dashed, never looks like a road route */
       : { color: '#1a73e8', weight: 6, opacity: 1 } /* v10.25 slightly thicker blue */).addTo(map);
     if(lastTruckPos) anchorRouteTo(lastTruckPos);
     /* Same delivery line inside the Google traffic map. */
@@ -2164,6 +2184,7 @@
     var S = STR[lang];
     document.documentElement.lang = lang;
     document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+    var pv = document.getElementById('vPrivacy'); if(pv && S.privacy) pv.textContent = S.privacy;
     var state = classify(node);
     /* Screen on only while a delivery is actually live. */
     hkWakeUpdate(state === 'live' && !(node && node.liveOff === true));
@@ -2192,6 +2213,7 @@
          claims a delivery time. */
       el.sub.textContent = (state === 'done') ? deliveredAtLine(node, S, lang) : '';
       el.eta.textContent = ''; el.dist.textContent = ''; el.left.textContent = ''; el.road.textContent = '';
+      if(el.speed) el.speed.textContent = ''; if(el.curRoad) el.curRoad.textContent = ''; if(el.via) el.via.textContent = ''; vSpeedTarget = null;
       el.map.style.display = 'none';
       /* The terminal node replaced the live one (chat included) —
          the conversation is over, so both blocks close with it. */
@@ -2226,7 +2248,9 @@
     }
     if(isDel){
       el.sub.textContent = (typeof node.ahead === 'number')
-        ? (node.ahead === 0 ? S.youNext : fmtT(S.ahead, { n: node.ahead }))
+        ? (node.ahead === 0 ? S.youNext
+          : (node.ahead === 1 && S.aheadOne) ? S.aheadOne
+          : fmtT(S.ahead, { n: node.ahead }))
         : '';
       /* v4.6: live distance + live ETA, recomputed on every poll
          from the node's fresh driver position — the customer watches
@@ -2283,7 +2307,7 @@
     if(isDel && typeof node.stopLat === 'number' && typeof node.stopLng === 'number'){
       if(!stopMk){ stopMk = L.marker([node.stopLat, node.stopLng], { icon: stopIcon() }).addTo(map); }
       else stopMk.setLatLng([node.stopLat, node.stopLng]);
-    }
+    } else if(stopMk){ try{ map.removeLayer(stopMk); }catch(e){} stopMk = null; }
     updateHeading(node, dPos);
     if(!mapFitted){
       mapFitted = true;
@@ -2335,7 +2359,7 @@
     return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '/chat.json', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: 'customer', text: text, ts: Date.now(), lang: pickLang(lastNode) })
-     }).then(function(){ el.chatInput._hkSending = false; return poll(); }).catch(function(){ el.chatInput._hkSending = false; if(!el.chatInput.value) el.chatInput.value = text; });
+     }).then(function(r){ if(!r || !r.ok) throw new Error('chat http ' + (r ? r.status : '?')); el.chatInput._hkSending = false; return poll(); }).catch(function(){ el.chatInput._hkSending = false; if(!el.chatInput.value) el.chatInput.value = text; });
   }
   el.chatSend.addEventListener('click', sendChat);
   el.chatInput.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); sendChat(); } });
@@ -2346,9 +2370,19 @@
     /* This page only ever fetches its OWN id — no other customer's
        node is ever requested or shown. */
     return fetch(FB_BASE + '/live/' + encodeURIComponent(id) + '.json')
-      .then(function(r){ return r.json(); })
+      .then(function(r){ if(!r || !r.ok) throw new Error('poll http ' + (r ? r.status : '?')); return r.json(); })
       .then(function(node){ render(node); })
-      .catch(function(){ /* network hiccup: keep showing the last state */ });
+      .catch(function(){
+        /* Weak/no signal: re-render the last node so its age turns
+           "stale" and the ETA hides instead of freezing as live.
+           No node yet: say so (never a blank page, never "closed"). */
+        if(lastNode){ render(lastNode); return; }
+        var S = STR[pickLang(null)] || STR.en;
+        el.title.textContent = S.connTitle || S.offTitle;
+        el.title.className = '';
+        el.status.textContent = S.connText || S.offText;
+        var pv = document.getElementById('vPrivacy'); if(pv && S.privacy) pv.textContent = S.privacy;
+      });
   }
 
   window.HKViewer = { classify: classify, moveState: moveState, nodeAgeMs: nodeAgeMs, staleMs: STALE_MS, strings: STR, render: render, pollNow: poll, fmtT: fmtT, pickLang: pickLang, distM: distM, fmtDist: fmtDist, liveEtaMins: liveEtaMins, fmtEta: fmtEta, deliveredAtLine: deliveredAtLine, waNumber: waNumber, sendChat: sendChat, submitFeedback: submitFeedback,
