@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JD Smart Delivery — Delivery Location</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0b3b39;color:#fff;
+       display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .card{background:#fff;color:#123;max-width:420px;width:92%;border-radius:18px;
+        padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.35);text-align:center}
+  h1{font-size:22px;margin:4px 0 2px;color:#0b3b39}
+  .sub{color:#567;font-size:14px;margin-bottom:14px}
+  .row{font-size:17px;margin:6px 0;word-break:break-word}
+  .row b{color:#0b3b39}
+  iframe{width:100%;height:240px;border:0;border-radius:12px;margin:14px 0;background:#e8f0ee}
+  .btn{display:block;background:#0b7a6e;color:#fff;text-decoration:none;font-weight:800;
+       font-size:19px;padding:15px;border-radius:12px;margin:10px 0}
+  .btn2{display:block;background:#eef4f3;color:#0b3b39;text-decoration:none;font-weight:700;
+        font-size:16px;padding:12px;border-radius:12px;margin:8px 0}
+  .note{color:#789;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>JD Smart Delivery</h1>
+  <div class="sub">Delivery location</div>
+  <div class="row" id="cust"></div>
+  <div class="row" id="inv"></div>
+  <iframe id="map" title="Delivery pin map" loading="lazy"></iframe>
+  <a class="btn" id="openApp" href="#">Open in JD App</a>
+  <a class="btn2" id="callBtn" href="#" style="display:none">Call customer</a>
+  <div class="note" id="note">Opening JD app… if it does not open, tap the green button.</div>
+</div>
+<script>
+(function(){
+  var p = new URLSearchParams(window.location.search);
+  var lat = parseFloat(p.get('lat')), lng = parseFloat(p.get('lng'));
+  var name = p.get('name') || '', phone = p.get('phone') || '',
+      inv = p.get('inv') || '', q = p.get('q') || '';
+  document.getElementById('cust').innerHTML = name ? '<b>' + name.replace(/</g,'&lt;') + '</b>' : '';
+  document.getElementById('inv').textContent =
+    [inv, phone].filter(Boolean).join('  •  ');
+  var hasPin = isFinite(lat) && isFinite(lng) && !(lat === 0 && lng === 0);
+  var map = document.getElementById('map');
+  if (hasPin) {
+    var d = 0.01;
+    map.src = 'https://www.openstreetmap.org/export/embed.html?bbox=' +
+      (lng-d) + ',' + (lat-d) + ',' + (lng+d) + ',' + (lat+d) +
+      '&layer=mapnik&marker=' + lat + ',' + lng;
+  } else {
+    map.style.display = 'none';
+  }
+  if (phone) {
+    var cb = document.getElementById('callBtn');
+    cb.href = 'tel:' + phone.replace(/[^+0-9]/g,'');
+    cb.style.display = 'block';
+  }
+  // Deep link into the JD Android app; the pin auto-saves into
+  // Today's Delivery there. Fallback stays on this page.
+  var qs = window.location.search.replace(/^\?/, '');
+  var fallback = window.location.href.split('#')[0] +
+    (window.location.search ? '&' : '?') + 'noapp=1';
+  var intentUrl = 'intent://deliver?' + qs +
+    '#Intent;scheme=jd;package=com.jahidul.jdsmartdelivery;' +
+    'S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+  var btn = document.getElementById('openApp');
+  btn.href = intentUrl;
+  if (!p.get('noapp')) {
+    // Scanned from the printed invoice: go straight to the app.
+    setTimeout(function(){ window.location.href = intentUrl; }, 350);
+  } else {
+    document.getElementById('note').textContent =
+      'JD app not found on this phone. Install JD Smart Delivery, then scan the invoice QR again. The pin is shown above.';
+  }
+})();
+</script>
+</body>
+</html>
