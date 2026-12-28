@@ -29,8 +29,8 @@
       backMap:'Back to the delivery map', backLive:'Back to live position',
       newPin:'📌 New pin', pinNamePh:'Pin name (optional)', savePin:'💾 Save pin',
       addDelivery:'➕ Add delivery', deletePin:'🗑 Delete pin',
-      addedDelivery:'✓ Added to delivery', pinSaved:'✓ Pin saved',
-      blueLine:'Blue line drawn. Tap the map to drop a pin there.',
+      addedDelivery:'✓ Added to delivery', pinSaved:'✓ Pin saved', pinRetry:'⚠ Not saved yet — press Save/Add again',
+      blueLine:'Blue line drawn. Press Save pin / Add delivery on the card.',
       trafficShow:'Show Google live traffic', trafficLoading:'🚦 Loading…',
       trafficUnavailable:'Google traffic could not load. The live delivery map is still working.',
       trafficFail:'Google traffic could not load. Close this view and use the live delivery map.' },
@@ -48,8 +48,8 @@
       backMap:'عودة إلى خريطة التوصيل', backLive:'عودة إلى الموقع المباشر',
       newPin:'📌 دبوس جديد', pinNamePh:'اسم الدبوس (اختياري)', savePin:'💾 حفظ الدبوس',
       addDelivery:'➕ إضافة توصيل', deletePin:'🗑 حذف الدبوس',
-      addedDelivery:'✓ أُضيف إلى التوصيل', pinSaved:'✓ حُفظ الدبوس',
-      blueLine:'رُسم الخط الأزرق. اضغط على الخريطة لوضع دبوس هناك.',
+      addedDelivery:'✓ أُضيف إلى التوصيل', pinSaved:'✓ حُفظ الدبوس', pinRetry:'⚠ لم يُحفظ بعد — اضغط حفظ/إضافة مرة أخرى',
+      blueLine:'رُسم الخط الأزرق. اضغط حفظ الدبوس / إضافة للتوصيل في البطاقة.',
       trafficShow:'إظهار حركة مرور Google المباشرة', trafficLoading:'🚦 جارٍ التحميل…',
       trafficUnavailable:'تعذّر تحميل حركة مرور Google. خريطة التوصيل المباشرة تعمل.',
       trafficFail:'تعذّر تحميل حركة مرور Google. أغلق هذا العرض واستخدم خريطة التوصيل المباشرة.' },
@@ -67,8 +67,8 @@
       backMap:'Delivery map-এ ফিরুন', backLive:'Live অবস্থানে ফিরুন',
       newPin:'📌 নতুন pin', pinNamePh:'Pin-এর নাম (ইচ্ছা হলে)', savePin:'💾 Pin save করুন',
       addDelivery:'➕ Delivery যোগ করুন', deletePin:'🗑 Pin মুছুন',
-      addedDelivery:'✓ Delivery-তে যোগ হয়েছে', pinSaved:'✓ Pin save হয়েছে',
-      blueLine:'নীল line আঁকা হয়েছে। Map-এ চাপ দিয়ে সেখানে pin ফেলুন।',
+      addedDelivery:'✓ Delivery-তে যোগ হয়েছে', pinSaved:'✓ Pin save হয়েছে', pinRetry:'⚠ এখনো save হয়নি — আবার Save/Add চাপুন',
+      blueLine:'নীল line আঁকা হয়েছে। Card-এ Save pin / Add delivery চাপুন।',
       trafficShow:'Google live traffic দেখান', trafficLoading:'🚦 Loading হচ্ছে…',
       trafficUnavailable:'Google traffic load হয়নি। Live delivery map চলছে।',
       trafficFail:'Google traffic load হয়নি। এই view বন্ধ করে live delivery map ব্যবহার করুন।' },
@@ -86,8 +86,8 @@
       backMap:'Delivery map पर वापस', backLive:'Live स्थिति पर वापस',
       newPin:'📌 नया pin', pinNamePh:'Pin का नाम (इच्छा हो तो)', savePin:'💾 Pin save करें',
       addDelivery:'➕ Delivery जोड़ें', deletePin:'🗑 Pin हटाएँ',
-      addedDelivery:'✓ Delivery में जोड़ा गया', pinSaved:'✓ Pin save हो गया',
-      blueLine:'नीली line बन गई। Map पर tap करके वहाँ pin डालें।',
+      addedDelivery:'✓ Delivery में जोड़ा गया', pinSaved:'✓ Pin save हो गया', pinRetry:'⚠ अभी save नहीं हुआ — फिर Save/Add दबाएँ',
+      blueLine:'नीली line बन गई। Card पर Save pin / Add delivery दबाएँ।',
       trafficShow:'Google live traffic दिखाएँ', trafficLoading:'🚦 Loading हो रहा है…',
       trafficUnavailable:'Google traffic load नहीं हुआ। Live delivery map चल रहा है।',
       trafficFail:'Google traffic load नहीं हुआ। यह view बंद करके live delivery map इस्तेमाल करें।' },
@@ -105,8 +105,8 @@
       backMap:'Delivery map-ലേക്ക് മടങ്ങൂ', backLive:'Live സ്ഥാനത്തേക്ക് മടങ്ങൂ',
       newPin:'📌 പുതിയ pin', pinNamePh:'Pin പേര് (ഇഷ്ടമെങ്കിൽ)', savePin:'💾 Pin save ചെയ്യൂ',
       addDelivery:'➕ Delivery ചേർക്കൂ', deletePin:'🗑 Pin നീക്കൂ',
-      addedDelivery:'✓ Delivery-യിൽ ചേർത്തു', pinSaved:'✓ Pin save ചെയ്തു',
-      blueLine:'നീല line വരച്ചു. Map-ൽ അമർത്തി അവിടെ pin ഇടൂ.',
+      addedDelivery:'✓ Delivery-യിൽ ചേർത്തു', pinSaved:'✓ Pin save ചെയ്തു', pinRetry:'⚠ ഇതുവരെ save ആയില്ല — വീണ്ടും Save/Add അമർത്തൂ',
+      blueLine:'നീല line വരച്ചു. Card-ൽ Save pin / Add delivery അമർത്തൂ.',
       trafficShow:'Google live traffic കാണിക്കൂ', trafficLoading:'🚦 Loading ആകുന്നു…',
       trafficUnavailable:'Google traffic load ആയില്ല. Live delivery map പ്രവർത്തിക്കുന്നു.',
       trafficFail:'Google traffic load ആയില്ല. ഈ view അടച്ച് live delivery map ഉപയോഗിക്കൂ.' },
@@ -124,8 +124,8 @@
       backMap:'返回配送地图', backLive:'返回实时位置',
       newPin:'📌 新图钉', pinNamePh:'图钉名称（可选）', savePin:'💾 保存图钉',
       addDelivery:'➕ 添加配送', deletePin:'🗑 删除图钉',
-      addedDelivery:'✓ 已添加到配送', pinSaved:'✓ 图钉已保存',
-      blueLine:'已画出蓝线。点击地图在那里放置图钉。',
+      addedDelivery:'✓ 已添加到配送', pinSaved:'✓ 图钉已保存', pinRetry:'⚠ 尚未保存 — 请再按保存/加入',
+      blueLine:'已画出蓝线。点击卡片上的保存图钉/加入配送。',
       trafficShow:'显示 Google 实时交通', trafficLoading:'🚦 加载中…',
       trafficUnavailable:'Google 交通无法加载。实时配送地图仍在运行。',
       trafficFail:'Google 交通无法加载。请关闭此视图并使用实时配送地图。' }
@@ -803,7 +803,7 @@
     var url = 'https://router.project-osrm.org/route/v1/driving/' +
       from.lng + ',' + from.lat + ';' + to.lng + ',' + to.lat +
       '?overview=full&geometries=geojson&steps=false';
-    return hkFetchJson(url, null, 6000).then(function (j) {
+    return hkFetchJson(url, null, 12000).then(function (j) { /* v22 long route must land, 6s abort = old line forever */
       var c = j && j.routes && j.routes[0] && j.routes[0].geometry &&
         j.routes[0].geometry.coordinates;
       if (!c || c.length < 2) return null;
@@ -1924,14 +1924,14 @@
     /* v10.30 search route line (attach): parent empty-route
        updates must not erase it; a real delivery/nav route wins. */
     var searchRouteDest = null, searchRoutePts = null, searchPrevPos = null; /* v10.43 */
-    var searchRouteSeq = 0, searchRouteAt = 0, searchRouteBusy = false;
+    var searchRouteSeq = 0, searchRouteAt = 0, searchRouteBusy = false, searchOffN = 0; /* v22 */
     function drawSearchRoute() {
       if (!searchRouteDest || fleetMode || !routeDrawer) return;
       var dest = searchRouteDest, seq = ++searchRouteSeq;
       searchRouteAt = Date.now(); searchRouteBusy = true;
       var view = liveView(map, opts);
       hkSearchRouteLine(view, dest).then(function (r) {
-        if (seq !== searchRouteSeq || searchRouteDest !== dest || !r || !routeDrawer) return;
+        if (seq !== searchRouteSeq || searchRouteDest !== dest || !r || !routeDrawer) { if (seq === searchRouteSeq) searchRouteBusy = false; return; } /* v22 busy must never stick */
         searchRouteBusy = false;
         searchRoutePts = r.pts;
         routeDrawer.update([liveView(map, opts)].concat(r.pts),
@@ -2279,10 +2279,11 @@
             if (routeDrawer) routeDrawer.update([], [], { clear: true }); /* v10.54 reached: explicit erase */
             return;
           }
-          if (searchRoutePts && !searchRouteBusy && Date.now() - searchRouteAt > 4000 &&
-              (hkDistToRouteM(_sv, searchRoutePts, 15) > 15 || /* v10.40 first tick off road, no 800ms wait */
-               hkRouteOpposite(_sv, searchPrevPos, searchRoutePts))) { /* v10.43 nose opposite: redraw now */
-            drawSearchRoute(); /* v10.54 keep old line until new road line lands, never blank */
+          var _offS = searchRoutePts ? hkDistToRouteM(_sv, searchRoutePts, 20) : 0;
+          searchOffN = _offS > 50 ? 2 : (_offS > 20 ? searchOffN + 1 : 0); /* v22 >50m instant, >20m 2 ticks ~1.4s jitter guard */
+          if (searchRoutePts && !searchRouteBusy && searchOffN >= 2 ||
+              (searchRoutePts && !searchRouteBusy && hkRouteOpposite(_sv, searchPrevPos, searchRoutePts))) {
+            searchOffN = 0; drawSearchRoute(); /* v22 no cooldown, keep old line until new lands */
           }
           searchPrevPos = { lat: _sv.lat, lng: _sv.lng };
           return;
@@ -2329,7 +2330,7 @@
     var closeBtn2 = document.createElement('button');
     closeBtn2.type='button'; closeBtn2.className='hk-traffic-close'; closeBtn2.textContent='✕';
     closeBtn2.title=tt('backMap'); closeBtn2.setAttribute('aria-label',tt('backMap'));
-    if(window.parent===window) closeBtn2.style.display='none'; /* top-level: no parent to close */
+          closeBtn2.style.display='none'; /* parent app shows its own blue X above the iframe: one X only, never two */ /* top-level: no parent to close */
       ctlStack2.appendChild(closeBtn2);
     fsBtn2.addEventListener('click', function(){
       try{ window.parent.postMessage({ type:'hk-traffic-fullscreen' }, '*'); }catch(e){}
@@ -2429,14 +2430,14 @@
          empty route every 700ms when no delivery/nav run - that
          must not erase the search line. Real route wins. */
       var searchRouteDest2 = null, searchRoutePts2 = null, searchPrevPos2 = null; /* v10.43 */
-      var searchRouteSeq2 = 0, searchRouteAt2 = 0, searchRouteBusy2 = false;
+      var searchRouteSeq2 = 0, searchRouteAt2 = 0, searchRouteBusy2 = false, searchOffN2 = 0; /* v22 */
       function drawSearchRoute2() {
         if (!searchRouteDest2 || !gotRealFix2) return;
         var dest = searchRouteDest2, seq = ++searchRouteSeq2;
         searchRouteAt2 = Date.now(); searchRouteBusy2 = true;
         hkSearchRouteLine({ lat: lastPos.lat, lng: lastPos.lng }, dest)
           .then(function (r) {
-            if (seq !== searchRouteSeq2 || searchRouteDest2 !== dest || !r) return;
+            if (seq !== searchRouteSeq2 || searchRouteDest2 !== dest || !r) { if (seq === searchRouteSeq2) searchRouteBusy2 = false; return; } /* v22 busy must never stick */
             searchRouteBusy2 = false;
             searchRoutePts2 = r.pts;
             routeDrawer2.update([{ lat: lastPos.lat, lng: lastPos.lng }].concat(r.pts),
@@ -2452,6 +2453,11 @@
         searchPlace2 = { lat: lat, lng: lng, name: name || '' };
         try { state.map.setCenter({ lat: lat, lng: lng }); state.map.setZoom(17); } catch (e) {}
         searchHi2.show(lat, lng);
+        /* Search tap = chosen place: pin card opens NOW with the
+           name filled, Save/Add one tap away (ring-only left the
+           delivery list empty while the driver thought pin done).
+           showPin is defined below; hoisted function declaration. */
+        setTimeout(function(){ try{ showPin(lat, lng, name || ''); }catch(e){} }, 350);
         /* v10.30 blue line van -> searched place at once */
         searchRouteDest2 = { lat: lat, lng: lng, name: name || '' };
         searchRoutePts2 = null; searchPrevPos2 = null; drawSearchRoute2();
@@ -2534,7 +2540,7 @@
       var pinInput = pinCard.querySelector('input');
       var pinDone = pinCard.querySelector('.hk-pin-done');
       var pinDeleteRow = pinCard.querySelector('.hk-pin-delete-row');
-      var pinSent = {};
+      var pinSent = {}; var pinAckTimer = null;
       function showPin(lat, lng, name) {
         /* v7.6: pin from his own map tap. Near the searched
            place -> its name pre-fills; ring goes away. */
@@ -2568,9 +2574,15 @@
         try { window.parent.postMessage({ type: kind,
           lat: pinPos.lat, lng: pinPos.lng,
           name: _pn }, '*'); } catch (e) {}
-        pinDone.textContent = tt(kind === 'hk-traffic-pin-delivery' ? 'addedDelivery' : 'pinSaved');
+        /* Do NOT claim saved yet: parent acks only after the pin
+           is really in its list. No ack in 3s = allow retry. */
+        pinDone.textContent = '…';
         pinDone.style.display = 'block';
-        if (pinDeleteRow) pinDeleteRow.style.display = ''; /* this card saved/added it: Delete may now remove it */
+        clearTimeout(pinAckTimer);
+        pinAckTimer = setTimeout(function(){
+          if (pinSent[kind] === _pn) { delete pinSent[kind];
+            pinDone.textContent = tt('pinRetry'); }
+        }, 3000);
       }
       pinCard.querySelector('.hk-pin-save').addEventListener('click', function () { sendPin('hk-traffic-pin-save'); });
       pinCard.querySelector('.hk-pin-del').addEventListener('click', function () { sendPin('hk-traffic-pin-delivery'); });
@@ -2649,6 +2661,19 @@
         if (data.type === 'hk-traffic-view') return;
         if (data.type === 'hk-traffic-pause') { try { if (state.traffic) state.traffic.setMap(null); } catch(e){} return; } /* v10.4 data */
         if (data.type === 'hk-traffic-resume') { try { if (state.trafficOn && state.traffic) state.traffic.setMap(state.map); } catch(e){} return; }
+        if (data.type === 'hk-traffic-clear-places') {
+          try { localStorage.removeItem('jd_shared_places_v1'); } catch(e) {}
+          try { localStorage.removeItem('jd_recent_places'); } catch(e) {}
+          HK_SHARED_CACHE = []; try { hkSharedDrawAll(); } catch(e) {}
+          return;
+        }
+        if (data.type === 'hk-traffic-pin-ack') {
+          clearTimeout(pinAckTimer);
+          pinDone.textContent = tt(data.kind === 'hk-traffic-pin-delivery' ? 'addedDelivery' : 'pinSaved');
+          pinDone.style.display = 'block';
+          if (pinDeleteRow) pinDeleteRow.style.display = '';
+          return;
+        }
         if (data.type !== 'hk-traffic-gps' &&
             data.type !== 'hk-traffic-recenter' &&
             data.type !== 'hk-traffic-route') return;
@@ -2684,10 +2709,13 @@
               searchRouteDest2 = null; searchRoutePts2 = null; searchRouteSeq2++; searchRouteBusy2 = false;
               if (jamTime2) jamTime2.hide();
               routeDrawer2.update([], [], { clear: true }); /* v10.54 reached searched place */
-            } else if (searchRoutePts2 && !searchRouteBusy2 && Date.now() - searchRouteAt2 > 4000 &&
-                (hkDistToRouteM(_cur2, searchRoutePts2, 15) > 15 || /* v10.40 first tick, no wait */
-                 hkRouteOpposite(_cur2, searchPrevPos2, searchRoutePts2))) { /* v10.43 nose opposite: redraw now */
-              drawSearchRoute2(); /* v10.54 keep old line until new road line lands */ /* other road / nose direction: line follows fast */
+            } else {
+              var _offS2 = searchRoutePts2 ? hkDistToRouteM(_cur2, searchRoutePts2, 20) : 0;
+              searchOffN2 = _offS2 > 50 ? 2 : (_offS2 > 20 ? searchOffN2 + 1 : 0); /* v22 >50m instant, >20m 2 ticks ~1.4s */
+              if ((searchRoutePts2 && !searchRouteBusy2 && searchOffN2 >= 2) ||
+                  (searchRoutePts2 && !searchRouteBusy2 && hkRouteOpposite(_cur2, searchPrevPos2, searchRoutePts2))) {
+                searchOffN2 = 0; drawSearchRoute2(); /* v22 no cooldown, old line kept until new lands */
+              }
             } /* else: keep search line, empty update must not erase it */
             searchPrevPos2 = { lat: _cur2.lat, lng: _cur2.lng };
           }
