@@ -23,7 +23,7 @@
       mapType:'Map type', mapDefault:'🗺️ Default', mapSatellite:'🛰️ Satellite',
       mapTerrain:'⛰️ Terrain', mapTraffic:'🚦 Traffic', mapStreetView:'🧍 Street View',
       mapBuildings:'🏢 Raised buildings', streetViewNone:'No Street View photo near here.',
-      jamToGo:'🚦 ~{t} to go', jamPlus:'🚦 Jam +{d} min · total {t}', noJam:'🚦 No jam · {t}',
+      jamToGo:'🚦 ~{t} to go', jamPlus:'🚦 {t} • traffic +{d} min', noJam:'🚦 {t} • no traffic delay', jamNoTraffic:'🚦 ~{t} (no traffic data)',
       savedBy:'Saved by {name}', sharedCustomer:'⭐ Shared customer',
       fullScreen:'Full screen', zoomIn:'Zoom in', zoomOut:'Zoom out',
       backMap:'Back to the delivery map', backLive:'Back to live position',
@@ -42,7 +42,7 @@
       mapType:'نوع الخريطة', mapDefault:'🗺️ افتراضي', mapSatellite:'🛰️ قمر صناعي',
       mapTerrain:'⛰️ تضاريس', mapTraffic:'🚦 حركة المرور', mapStreetView:'🧍 عرض الشارع',
       mapBuildings:'🏢 مبانٍ مرتفعة', streetViewNone:'لا توجد صورة عرض شارع قرب هنا.',
-      jamToGo:'🚦 ~{t} للوصول', jamPlus:'🚦 ازدحام +{d} دقيقة · المجموع {t}', noJam:'🚦 لا ازدحام · {t}',
+      jamToGo:'🚦 ~{t} للوصول', jamPlus:'🚦 {t} • ازدحام +{d} دقيقة', noJam:'🚦 {t} • لا تأخير ازدحام', jamNoTraffic:'🚦 ~{t} (بدون بيانات ازدحام)',
       savedBy:'حفظه {name}', sharedCustomer:'⭐ عميل مشترك',
       fullScreen:'ملء الشاشة', zoomIn:'تكبير', zoomOut:'تصغير',
       backMap:'عودة إلى خريطة التوصيل', backLive:'عودة إلى الموقع المباشر',
@@ -61,7 +61,7 @@
       mapType:'Map-এর ধরন', mapDefault:'🗺️ সাধারণ', mapSatellite:'🛰️ স্যাটেলাইট',
       mapTerrain:'⛰️ ভূখণ্ড', mapTraffic:'🚦 ট্রাফিক', mapStreetView:'🧍 Street View দেখুন',
       mapBuildings:'🏢 উঁচু ভবন', streetViewNone:'কাছে Street View ছবি নেই।',
-      jamToGo:'🚦 ~{t} বাকি', jamPlus:'🚦 Jam +{d} মিনিট · মোট {t}', noJam:'🚦 Jam নেই · {t}',
+      jamToGo:'🚦 ~{t} বাকি', jamPlus:'🚦 {t} • jam +{d} মিনিট', noJam:'🚦 {t} • jam-এ দেরি নেই', jamNoTraffic:'🚦 ~{t} (jam-এর হিসাব ছাড়া)',
       savedBy:'{name} save করেছেন', sharedCustomer:'⭐ Shared customer (সবার)',
       fullScreen:'Full screen করুন', zoomIn:'Zoom in (বড়)', zoomOut:'Zoom out (ছোট)',
       backMap:'Delivery map-এ ফিরুন', backLive:'Live অবস্থানে ফিরুন',
@@ -80,7 +80,7 @@
       mapType:'Map का प्रकार', mapDefault:'🗺️ सामान्य', mapSatellite:'🛰️ सैटेलाइट',
       mapTerrain:'⛰️ भूभाग', mapTraffic:'🚦 ट्रैफ़िक', mapStreetView:'🧍 Street View देखें',
       mapBuildings:'🏢 ऊँची इमारतें', streetViewNone:'पास में Street View photo नहीं है।',
-      jamToGo:'🚦 ~{t} बाकी', jamPlus:'🚦 Jam +{d} मिनट · कुल {t}', noJam:'🚦 Jam नहीं · {t}',
+      jamToGo:'🚦 ~{t} बाकी', jamPlus:'🚦 {t} • jam +{d} मिनट', noJam:'🚦 {t} • jam देरी नहीं', jamNoTraffic:'🚦 ~{t} (jam डेटा बिना)',
       savedBy:'{name} ने save किया', sharedCustomer:'⭐ Shared customer (सभी के लिए)',
       fullScreen:'Full screen करें', zoomIn:'Zoom in (बड़ा)', zoomOut:'Zoom out (छोटा)',
       backMap:'Delivery map पर वापस', backLive:'Live स्थिति पर वापस',
@@ -99,7 +99,7 @@
       mapType:'Map തരം', mapDefault:'🗺️ സാധാരണ', mapSatellite:'🛰️ സാറ്റലൈറ്റ്',
       mapTerrain:'⛰️ ഭൂപ്രദേശം', mapTraffic:'🚦 ട്രാഫിക്', mapStreetView:'🧍 Street View കാണുക',
       mapBuildings:'🏢 ഉയർന്ന കെട്ടിടങ്ങൾ', streetViewNone:'അടുത്ത് Street View photo ഇല്ല.',
-      jamToGo:'🚦 ~{t} ബാക്കി', jamPlus:'🚦 Jam +{d} മിനിറ്റ് · ആകെ {t}', noJam:'🚦 Jam ഇല്ല · {t}',
+      jamToGo:'🚦 ~{t} ബാക്കി', jamPlus:'🚦 {t} • jam +{d} മിനിറ്റ്', noJam:'🚦 {t} • jam കാലതാമസമില്ല', jamNoTraffic:'🚦 ~{t} (jam ഡാറ്റയില്ലാതെ)',
       savedBy:'{name} save ചെയ്തു', sharedCustomer:'⭐ Shared customer (എല്ലാവർക്കും)',
       fullScreen:'Full screen ആക്കുക', zoomIn:'Zoom in (വലുത്)', zoomOut:'Zoom out (ചെറുത്)',
       backMap:'Delivery map-ലേക്ക് മടങ്ങൂ', backLive:'Live സ്ഥാനത്തേക്ക് മടങ്ങൂ',
@@ -118,7 +118,7 @@
       mapType:'地图类型', mapDefault:'🗺️ 默认', mapSatellite:'🛰️ 卫星',
       mapTerrain:'⛰️ 地形', mapTraffic:'🚦 交通', mapStreetView:'🧍 街景',
       mapBuildings:'🏢 立体建筑', streetViewNone:'附近没有街景照片。',
-      jamToGo:'🚦 还需约 {t}', jamPlus:'🚦 拥堵 +{d} 分钟 · 共 {t}', noJam:'🚦 无拥堵 · {t}',
+      jamToGo:'🚦 还需约 {t}', jamPlus:'🚦 {t} • 拥堵 +{d} 分钟', noJam:'🚦 {t} • 无拥堵延误', jamNoTraffic:'🚦 ~{t}（无拥堵数据）',
       savedBy:'由 {name} 保存', sharedCustomer:'⭐ 共享客户',
       fullScreen:'全屏', zoomIn:'放大', zoomOut:'缩小',
       backMap:'返回配送地图', backLive:'返回实时位置',
@@ -881,35 +881,45 @@
   function hkFmtMin(sec) {
     var m = Math.max(1, Math.round(sec / 60));
     var U = { bn:['ঘণ্টা','মিনিট'], ar:['ساعة','دقيقة'], hi:['घंटा','मिनट'],
-      ml:['മണിക്കൂർ','മിനിറ്റ്'], zh:['小时','分钟'] }[TT_LANG] || ['h','min'];
+      ml:['മണിക്കൂർ','മിനിറ്റ്'], zh:['小时','分钟'] }[TT_LANG] || [' hr','min'];
     return m >= 60 ? Math.floor(m / 60) + U[0] + ' ' + (m % 60) + ' ' + U[1] : m + ' ' + U[1];
   }
-  function makeJamTime(parent, getCustomerEta) {
+  function makeJamTime(parent, getCustomerEta, onTraffic) {
     var el = document.createElement('div');
     el.className = 'hk-jam-pill'; parent.appendChild(el);
-    var lastAt = 0, lastDest = null, lastOrigin = null, busy = false, deniedUntil = 0, jamSeq = 0;
+    /* ETA fix 2026-12-28: badge + alternate pills = Google
+       traffic time (duration_in_traffic), like Google Maps.
+       Quota guard: ONE Directions request (alternatives in the
+       same request) on route start / dest change / reroute /
+       alternate tap (force), then refresh at most every 4 min.
+       NEVER per GPS tick, never on mere movement. Cache key =
+       rounded origin+dest. Any failure -> OSRM free-flow total,
+       clearly labelled "(no traffic data)", never blank. */
+    var REFRESH_MS = 240000, FLOOR_MS = 45000;
+    var lastAt = 0, lastDest = null, busy = false, deniedUntil = 0, jamSeq = 0;
+    var cache = {}; /* key -> {at, text, altMins} */
     function show(t) { el.textContent = t; el.style.display = 'block'; }
+    function cacheKey(o, d) {
+      return o.lat.toFixed(3) + ',' + o.lng.toFixed(3) + '>' +
+             d.lat.toFixed(4) + ',' + d.lng.toFixed(4);
+    }
     function osrmTotal(origin, dest, seq) {
       var url = 'https://router.project-osrm.org/route/v1/driving/' +
         origin.lng + ',' + origin.lat + ';' + dest.lng + ',' + dest.lat +
         '?overview=false&steps=false';
       hkFetchJson(url, null, 6000).then(function (j) {
-        if (seq != null && seq !== jamSeq) return; /* stale dest must not overwrite pill */
+        if (seq != null && seq !== jamSeq) return;
         busy = false;
         var d = j && j.routes && j.routes[0] && j.routes[0].duration;
-        if (d > 0) show(tt('jamToGo',{t:hkFmtMin(d)}));
+        if (d > 0) show(tt('jamNoTraffic', { t: hkFmtMin(d) }));
       }).catch(function () { if (seq == null || seq === jamSeq) busy = false; });
     }
     return {
       hide: function () { el.style.display = 'none'; },
-      update: function (maps, origin, dest) {
-        /* v10.50 customer page: pill = SAME eta as top text
-           (real+15, cumulative) — was raw OSRM/Google total,
-           so top 1h01 vs pill 37min. Driver page passes no
-           getCustomerEta and keeps real time. */
+      update: function (maps, origin, dest, force) {
         if (typeof getCustomerEta === 'function') {
           var cm = null; try { cm = getCustomerEta(); } catch (e) {}
-          if (cm != null && cm > 0) show(tt('jamToGo',{t:hkFmtMin(cm * 60)}));
+          if (cm != null && cm > 0) show(tt('jamToGo', { t: hkFmtMin(cm * 60) }));
           else el.style.display = 'none';
           return;
         }
@@ -918,33 +928,52 @@
         }
         var now = Date.now();
         var destMoved = !lastDest || hkDistToRouteM(dest, [lastDest]) > 200;
-        var originMoved = !lastOrigin || hkDistToRouteM(origin, [lastOrigin]) > 500;
-        if (busy || (!destMoved && !originMoved && now - lastAt < 120000)) return;
-        if (!destMoved && now - lastAt < 30000) return; /* hard floor */
+        var hit = cache[cacheKey(origin, dest)];
+        if (!force && !destMoved && hit && now - hit.at < REFRESH_MS) {
+          show(hit.text); return; /* cached: zero quota */
+        }
+        if (busy) return;
+        if (!force && !destMoved && now - lastAt < REFRESH_MS) return;
+        if (now - lastAt < FLOOR_MS && lastAt) return; /* reroute/alt tap-spam floor: max ~1.3/min worst, normally 1/4min */
         busy = true; lastAt = now; var myJamSeq = ++jamSeq;
-        setTimeout(function(){ busy = false; }, 12000); /* Directions callback lost: pill must not freeze */
+        setTimeout(function () { busy = false; }, 12000);
         lastDest = { lat: dest.lat, lng: dest.lng };
-        lastOrigin = { lat: origin.lat, lng: origin.lng };
         if (maps && maps.DirectionsService && now >= deniedUntil) {
           try {
             new maps.DirectionsService().route({
               origin: origin, destination: dest,
               travelMode: (maps.TravelMode && maps.TravelMode.DRIVING) || 'DRIVING',
+              provideRouteAlternatives: true, /* alt pills traffic mins, same request */
               drivingOptions: { departureTime: new Date(),
                 trafficModel: (maps.TrafficModel && maps.TrafficModel.BEST_GUESS) || 'bestguess' }
             }, function (res, status) {
-              if (myJamSeq !== jamSeq) return; /* stale Directions answer */
-              var leg = res && res.routes && res.routes[0] && res.routes[0].legs && res.routes[0].legs[0];
-              if (status === 'OK' && leg && leg.duration_in_traffic) {
+              if (myJamSeq !== jamSeq) return;
+              var legs = ((res && res.routes) || []).map(function (r) {
+                return r && r.legs && r.legs[0];
+              }).filter(function (l) { return l && l.duration_in_traffic; });
+              if (status === 'OK' && legs.length) {
                 busy = false;
-                var total = leg.duration_in_traffic.value;
-                var normal = leg.duration ? leg.duration.value : total;
-                var delay = Math.round((total - normal) / 60);
-                show(delay >= 2
-                  ? tt('jamPlus',{d:delay,t:hkFmtMin(total)})
-                  : tt('noJam',{t:hkFmtMin(total)}));
+                legs.sort(function (a, b) {
+                  return a.duration_in_traffic.value - b.duration_in_traffic.value;
+                });
+                var total = legs[0].duration_in_traffic.value;
+                var normal = legs[0].duration ? legs[0].duration.value : total;
+                var delay = Math.max(0, Math.round((total - normal) / 60));
+                var text = delay >= 2
+                  ? tt('jamPlus', { d: delay, t: hkFmtMin(total) })
+                  : tt('noJam', { t: hkFmtMin(total) });
+                var altMins = legs.slice(1).map(function (l) {
+                  return Math.max(1, Math.round(l.duration_in_traffic.value / 60));
+                });
+                cache[cacheKey(origin, dest)] = { at: Date.now(), text: text, altMins: altMins };
+                show(text);
+                if (typeof onTraffic === 'function') {
+                  try { onTraffic(altMins); } catch (e) {}
+                }
               } else {
-                deniedUntil = Date.now() + 600000; /* API off: don't hammer */
+                /* quota / API off / zero results: back off, honest fallback */
+                deniedUntil = Date.now() + (status === 'ZERO_RESULTS' ? 300000 : 600000);
+                if (typeof onTraffic === 'function') { try { onTraffic(null); } catch (e) {} }
                 osrmTotal(origin, dest, myJamSeq);
               }
             });
@@ -1363,7 +1392,7 @@
       }
       return out;
     }
-    var altLines = [], altLabels = [];
+    var altLines = [], altLabels = [], altTrafficMins = null; /* ETA fix: Google traffic mins for pills */
     function drawAlts(opts) { /* v25 grey alternates + minute pills, tap choose */
       altLines.forEach(function (l) { try { l.setMap(null); } catch (e) {} });
       altLabels.forEach(function (l) { try { l.setMap(null); } catch (e) {} });
@@ -1377,7 +1406,7 @@
         var mid = a.pts[Math.floor(a.pts.length * 0.55)];
         var lab = new maps.Marker({ map: gmap, position: mid, clickable: true, zIndex: 960,
           icon: { path: maps.SymbolPath.CIRCLE, scale: 0 },
-          label: { text: ' ' + a.min + ' min ', color: '#333333', fontSize: '15px', fontWeight: '800',
+          label: { text: ' ' + ((altTrafficMins && altTrafficMins[ai] > 0) ? altTrafficMins[ai] + ' min' : '~' + a.min + ' min') + ' ', color: '#333333', fontSize: '15px', fontWeight: '800',
                    className: 'hk-alt-pill' } });
         lab.addListener('click', function () { if (opts.onAlt) opts.onAlt(ai); });
         altLabels.push(lab);
@@ -1531,6 +1560,7 @@
       stopMarkers.length = list.length;
     }
     return { update: update, setHead: setHead,
+      setAltTrafficMins: function (mins) { altTrafficMins = (mins && mins.length) ? mins.slice() : null; },
       count: function () { return stopMarkers.length; },
       hasLine: function () { return !!line; } };
   }
@@ -1956,7 +1986,7 @@
     var googleMovedByUser = false;
     var dot = null, dotTimer = null, speedPill = null, searchEl = null;
     var routeDrawer = null, pendingRoute = null, layersCtl = null;
-    var jamTime = fleetMode ? null : makeJamTime(container, opts.getCustomerEta); /* v10.36 jam minutes */
+    var jamTime = fleetMode ? null : makeJamTime(container, opts.getCustomerEta, function (mins) { if (routeDrawer) routeDrawer.setAltTrafficMins(mins); }); /* ETA fix */
     var searchHi = null, searchPlace = null; /* v7.6 ring only, no pin */
     /* v10.30 search route line (attach): parent empty-route
        updates must not erase it; a real delivery/nav route wins. */
@@ -2478,7 +2508,7 @@
       follower2.setActive(true);
       follower2.snap(lastPos, view && view.heading);
       var speedPill2 = makeSpeedPill(container.parentNode);
-      var jamTime2 = makeJamTime(container.parentNode); /* v10.36 jam minutes */
+      var jamTime2 = makeJamTime(container.parentNode, null, function (mins) { if (routeDrawer2) routeDrawer2.setAltTrafficMins(mins); }); /* ETA fix */
       var searchHi2 = makeSearchHighlight(maps, state.map);
       var searchPlace2 = null; /* v7.6 ring only until he taps the map */
       /* v10.30 search route line (driver jam): parent sends an
@@ -2492,6 +2522,7 @@
         searchRoutePts2 = a.pts; searchMainMin2 = a.min;
         searchAlts2 = searchAlts2.filter(function (x) { return x !== a; }).concat(old.pts ? [old] : []);
         searchOffN2 = 0; searchPrevPos2 = null;
+        if (jamTime2) jamTime2.update(maps, lastPos, searchRouteDest2, true); /* ETA fix: alt tap */
         routeDrawer2.update([{ lat: lastPos.lat, lng: lastPos.lng }].concat(searchRoutePts2),
           [{ lat: searchRouteDest2.lat, lng: searchRouteDest2.lng, n: 1, name: searchRouteDest2.name || '', done: false }],
           { alts: searchAlts2, onAlt: function (i2) { chooseSearchAlt2(i2); } });
@@ -2756,7 +2787,9 @@
             var _origin2 = (data.real !== false && isFinite(Number(data.lat)) && isFinite(Number(data.lng)))
               ? { lat: Number(data.lat), lng: Number(data.lng) }
               : (gotRealFix2 ? lastPos : null);
-            if (_origin2) jamTime2.update(maps, _origin2, _jd2);
+            var _etaForce2 = !!(data.etaForce && data.etaForce !== window.__hkEtaForce2);
+            if (data.etaForce) window.__hkEtaForce2 = data.etaForce;
+            if (_origin2) jamTime2.update(maps, _origin2, _jd2, _etaForce2);
           }
           if (data.route && data.route.length > 1) {
             /* real delivery/nav route replaces the search line */
