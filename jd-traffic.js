@@ -183,6 +183,7 @@
       '.hk-van-photo{position:absolute;left:58px;top:2px;z-index:3;width:21px;height:21px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45);background:#dfeae8}',
       '.hk-van-plate{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:max-content;max-width:118px;white-space:normal;word-break:break-word;text-align:center;background:#fff;color:#111;border:1.5px solid #333;border-radius:3px;padding:1px 5px;font-size:8px;font-weight:900;letter-spacing:.3px;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.45)}',
       '.hk-van-name{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:max-content;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#173a35;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;line-height:1.4;box-shadow:0 1px 4px rgba(0,0,0,.45)}',
+      '.hk-alt-pill{background:#fff;border:2px solid #7a7a7a;border-radius:999px;padding:5px 10px;box-shadow:0 1px 5px rgba(0,0,0,.35)}',
       '.hk-jam-pill{position:absolute;left:12px;top:54px;z-index:50;display:none;pointer-events:none;background:rgba(127,29,29,.92);color:#fff;border-radius:999px;padding:6px 13px;font:800 15px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
       '.hk-speed-pill{position:absolute;left:12px;bottom:12px;z-index:50;pointer-events:none;background:rgba(10,40,35,.88);color:#fff;border-radius:999px;padding:6px 13px;font:800 15px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
       '.hk-gsearch{position:absolute;top:8px;left:8px;right:64px;z-index:50;display:flex;gap:6px}',
@@ -803,16 +804,21 @@
         !isFinite(to.lat) || !isFinite(to.lng)) return Promise.resolve(null);
     var url = 'https://router.project-osrm.org/route/v1/driving/' +
       from.lng + ',' + from.lat + ';' + to.lng + ',' + to.lat +
-      '?overview=full&geometries=geojson&steps=false';
+      '?overview=full&geometries=geojson&steps=false&alternatives=2'; /* v25 */
     return hkFetchJson(url, null, 12000).then(function (j) { /* v22 long route must land, 6s abort = old line forever */
       var c = j && j.routes && j.routes[0] && j.routes[0].geometry &&
         j.routes[0].geometry.coordinates;
       if (!c || c.length < 2) return null;
-      return c.map(function (q) { return { lat: q[1], lng: q[0] }; });
-    }).catch(function () { return null; }).then(function (pts) {
-      return (pts && pts.length > 1)
-        ? { pts: pts, fallback: false }
-        : { pts: [{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }], fallback: true };
+      var _alts = (j.routes || []).slice(1, 3).map(function (r) {
+        return { min: Math.max(1, Math.round(r.duration / 60)),
+                 pts: ((r.geometry && r.geometry.coordinates) || []).map(function (q) { return { lat: q[1], lng: q[0] }; }) };
+      }).filter(function (a) { return a.pts.length > 1; });
+      return { pts: c.map(function (q) { return { lat: q[1], lng: q[0] }; }),
+               min: Math.max(1, Math.round(j.routes[0].duration / 60)), alts: _alts };
+    }).catch(function () { return null; }).then(function (r) {
+      return (r && r.pts && r.pts.length > 1)
+        ? { pts: r.pts, min: r.min, alts: r.alts || [], fallback: false }
+        : { pts: [{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }], alts: [], fallback: true };
     });
   }
   function hkDistToRouteM(p, pts, limit) { /* v10.48 lighten: early exit */
@@ -841,8 +847,8 @@
     if (!me || !prev || !pts || pts.length < 2) return false;
     var kx = 111320 * Math.cos(me.lat * Math.PI / 180);
     var mvx = (me.lng - prev.lng) * kx, mvy = (me.lat - prev.lat) * 111320;
-    var ml = Math.hypot(mvx, mvy); if (ml < 8) return false;
-    var bd = Infinity, brx = 0, bry = 0;
+    var ml = Math.hypot(mvx, mvy); if (ml < 15) return false; /* v25 anchor window */
+    var bd = Infinity, bi = 0, btt = 0;
     for (var i = 0; i + 1 < pts.length; i++) {
       var a = pts[i], b = pts[i + 1];
       var ax = (a.lng - me.lng) * kx, ay = (a.lat - me.lat) * 111320;
@@ -850,10 +856,19 @@
       var l2 = ex * ex + ey * ey;
       var tt = l2 ? Math.max(0, Math.min(1, -(ax * ex + ay * ey) / l2)) : 0;
       var d = Math.hypot(ax + ex * tt, ay + ey * tt);
-      if (d < bd) { bd = d; brx = ex; bry = ey; }
+      if (d < bd) { bd = d; bi = i; btt = tt; }
     }
+    /* v25 ESCAPE: single segment >=12m never fired on dense city
+       geometry. Direction over >=30m span from projection. */
+    var sa = pts[bi], sb = pts[Math.min(bi + 1, pts.length - 1)];
+    var proj = { lat: sa.lat + (sb.lat - sa.lat) * btt, lng: sa.lng + (sb.lng - sa.lng) * btt };
+    var far = proj, acc = 0;
+    for (var fi = bi + 1; fi < pts.length && acc < 30; fi++) {
+      acc += hkDistToRouteM(far, [pts[fi]]); far = pts[fi];
+    }
+    var brx = (far.lng - proj.lng) * kx, bry = (far.lat - proj.lat) * 111320;
     var rl = Math.hypot(brx, bry);
-    return !!(rl >= 12 && (mvx * brx + mvy * bry) / (ml * rl) < -0.7); /* lane change/diagonal must not clear line (same as base map) */
+    return !!(rl >= 20 && bd < 80 && (mvx * brx + mvy * bry) / (ml * rl) < -0.5);
   }
 
   /* v10.36 Jahid: jam area shows red but not HOW MANY minutes.
@@ -1348,8 +1363,29 @@
       }
       return out;
     }
+    var altLines = [], altLabels = [];
+    function drawAlts(opts) { /* v25 grey alternates + minute pills, tap choose */
+      altLines.forEach(function (l) { try { l.setMap(null); } catch (e) {} });
+      altLabels.forEach(function (l) { try { l.setMap(null); } catch (e) {} });
+      altLines = []; altLabels = [];
+      (opts.alts || []).forEach(function (a, ai) {
+        if (!a || !a.pts || a.pts.length < 2) return;
+        var pl = new maps.Polyline({ path: a.pts, map: gmap, clickable: true, geodesic: true,
+          zIndex: 890, strokeColor: '#7a7a7a', strokeWeight: 7, strokeOpacity: 0.85 });
+        pl.addListener('click', function () { if (opts.onAlt) opts.onAlt(ai); });
+        altLines.push(pl);
+        var mid = a.pts[Math.floor(a.pts.length * 0.55)];
+        var lab = new maps.Marker({ map: gmap, position: mid, clickable: true, zIndex: 960,
+          icon: { path: maps.SymbolPath.CIRCLE, scale: 0 },
+          label: { text: ' ' + a.min + ' min ', color: '#333333', fontSize: '15px', fontWeight: '800',
+                   className: 'hk-alt-pill' } });
+        lab.addListener('click', function () { if (opts.onAlt) opts.onAlt(ai); });
+        altLabels.push(lab);
+      });
+    }
     function update(route, stops, opts) {
       opts = opts || {};
+      drawAlts(opts);
       var pts = clean(route);
       /* v10.54 Jahid 2026-12-25: Jam line vanished on weak
          signal / GPS jump, Google line never does. Cause: every
@@ -1367,7 +1403,7 @@
         var _allDone = !!(stops && stops.length && !_activeStop);
         if (!_allDone) {
           if (!emptySince) emptySince = Date.now();
-          if (_activeStop || Date.now() - emptySince < 45000) {
+          if ((_activeStop && !opts.rerouting) || Date.now() - emptySince < (opts.rerouting ? 6000 : 45000)) { /* v25 behind line must not hold forever during reroute */
             line.setMap(gmap); if (casing) casing.setMap(gmap);
             applyHead(); return; /* last line stays, head still glued */
           }
@@ -1924,8 +1960,18 @@
     var searchHi = null, searchPlace = null; /* v7.6 ring only, no pin */
     /* v10.30 search route line (attach): parent empty-route
        updates must not erase it; a real delivery/nav route wins. */
-    var searchRouteDest = null, searchRoutePts = null, searchPrevPos = null; /* v10.43 */
+    var searchRouteDest = null, searchRoutePts = null, searchPrevPos = null, searchAlts = [], searchMainMin = 0; /* v25 */
     var searchRouteSeq = 0, searchRouteAt = 0, searchRouteBusy = false, searchOffN = 0; /* v22 */
+    function chooseSearchAlt(ai) { /* v25 tap/drive-onto alternate in Jam */
+      var a = searchAlts[ai]; if (!a || !searchRouteDest || !routeDrawer) return;
+      var old = { pts: searchRoutePts, min: searchMainMin };
+      searchRoutePts = a.pts; searchMainMin = a.min;
+      searchAlts = searchAlts.filter(function (x) { return x !== a; }).concat(old.pts ? [old] : []);
+      searchOffN = 0; searchPrevPos = null;
+      routeDrawer.update([liveView(map, opts)].concat(searchRoutePts),
+        [{ lat: searchRouteDest.lat, lng: searchRouteDest.lng, n: 1, name: searchRouteDest.name || '', done: false }],
+        { alts: searchAlts, onAlt: function (i2) { chooseSearchAlt(i2); } });
+    }
     function drawSearchRoute() {
       if (!searchRouteDest || fleetMode || !routeDrawer) return;
       var dest = searchRouteDest, seq = ++searchRouteSeq;
@@ -1934,10 +1980,10 @@
       hkSearchRouteLine(view, dest).then(function (r) {
         if (seq !== searchRouteSeq || searchRouteDest !== dest || !r || !routeDrawer) { if (seq === searchRouteSeq) searchRouteBusy = false; return; } /* v22 busy must never stick */
         searchRouteBusy = false;
-        searchRoutePts = r.pts;
+        searchRoutePts = r.pts; searchAlts = r.alts || []; searchMainMin = r.min || 0;
         routeDrawer.update([liveView(map, opts)].concat(r.pts),
           [{ lat: dest.lat, lng: dest.lng, n: 1, name: dest.name || '', done: false }],
-          { fallback: r.fallback });
+          { fallback: r.fallback, alts: searchAlts, onAlt: function (ai) { chooseSearchAlt(ai); } });
       });
     }
     var recenterBtn = document.createElement('button');
@@ -2281,12 +2327,20 @@
             return;
           }
           var _offS = searchRoutePts ? hkDistToRouteM(_sv, searchRoutePts, 20) : 0;
-          searchOffN = _offS > 50 ? 2 : (_offS > 20 ? searchOffN + 1 : 0); /* v22 >50m instant, >20m 2 ticks ~1.4s jitter guard */
-          if (searchRoutePts && !searchRouteBusy && searchOffN >= 2 ||
-              (searchRoutePts && !searchRouteBusy && hkRouteOpposite(_sv, searchPrevPos, searchRoutePts))) {
-            searchOffN = 0; drawSearchRoute(); /* v22 no cooldown, keep old line until new lands */
+          searchOffN = _offS > 50 ? 2 : (_offS > 20 ? searchOffN + 1 : 0);
+          var _busyOk = !searchRouteBusy || Date.now() - searchRouteAt > 13000; /* v25 watchdog */
+          var _onAltS = -1;
+          if (_offS > 25) for (var _aiS = 0; _aiS < searchAlts.length; _aiS++) {
+            var _adS = hkDistToRouteM(_sv, searchAlts[_aiS].pts, 20);
+            if (_adS < 20 && _adS < _offS - 10) { _onAltS = _aiS; break; }
           }
-          searchPrevPos = { lat: _sv.lat, lng: _sv.lng };
+          if (_onAltS >= 0) chooseSearchAlt(_onAltS); /* v25 drove onto alternate */
+          else if (searchRoutePts && _busyOk && searchOffN >= 2 ||
+              (searchRoutePts && _busyOk && hkRouteOpposite(_sv, searchPrevPos, searchRoutePts))) {
+            searchOffN = 0; drawSearchRoute();
+          }
+          if (!searchPrevPos || hkDistToRouteM(_sv, [searchPrevPos]) >= 15)
+            searchPrevPos = { lat: _sv.lat, lng: _sv.lng }; /* v25 anchor */
           return;
         }
         pendingRoute = { route: route, stops: stops, opts: opts };
@@ -2430,8 +2484,18 @@
       /* v10.30 search route line (driver jam): parent sends an
          empty route every 700ms when no delivery/nav run - that
          must not erase the search line. Real route wins. */
-      var searchRouteDest2 = null, searchRoutePts2 = null, searchPrevPos2 = null; /* v10.43 */
+      var searchRouteDest2 = null, searchRoutePts2 = null, searchPrevPos2 = null, searchAlts2 = [], searchMainMin2 = 0; /* v25 */
       var searchRouteSeq2 = 0, searchRouteAt2 = 0, searchRouteBusy2 = false, searchOffN2 = 0; /* v22 */
+      function chooseSearchAlt2(ai) {
+        var a = searchAlts2[ai]; if (!a || !searchRouteDest2) return;
+        var old = { pts: searchRoutePts2, min: searchMainMin2 };
+        searchRoutePts2 = a.pts; searchMainMin2 = a.min;
+        searchAlts2 = searchAlts2.filter(function (x) { return x !== a; }).concat(old.pts ? [old] : []);
+        searchOffN2 = 0; searchPrevPos2 = null;
+        routeDrawer2.update([{ lat: lastPos.lat, lng: lastPos.lng }].concat(searchRoutePts2),
+          [{ lat: searchRouteDest2.lat, lng: searchRouteDest2.lng, n: 1, name: searchRouteDest2.name || '', done: false }],
+          { alts: searchAlts2, onAlt: function (i2) { chooseSearchAlt2(i2); } });
+      }
       function drawSearchRoute2() {
         if (!searchRouteDest2 || !gotRealFix2) return;
         var dest = searchRouteDest2, seq = ++searchRouteSeq2;
@@ -2440,10 +2504,10 @@
           .then(function (r) {
             if (seq !== searchRouteSeq2 || searchRouteDest2 !== dest || !r) { if (seq === searchRouteSeq2) searchRouteBusy2 = false; return; } /* v22 busy must never stick */
             searchRouteBusy2 = false;
-            searchRoutePts2 = r.pts;
+            searchRoutePts2 = r.pts; searchAlts2 = r.alts || []; searchMainMin2 = r.min || 0;
             routeDrawer2.update([{ lat: lastPos.lat, lng: lastPos.lng }].concat(r.pts),
               [{ lat: dest.lat, lng: dest.lng, n: 1, name: dest.name || '', done: false }],
-              { fallback: r.fallback });
+              { fallback: r.fallback, alts: searchAlts2, onAlt: function (ai) { chooseSearchAlt2(ai); } });
           });
       }
       var searchEl2 = makeSearch(container.parentNode, function (lat, lng, name) {
@@ -2698,10 +2762,12 @@
             /* real delivery/nav route replaces the search line */
             searchRouteDest2 = null; searchRoutePts2 = null; searchRouteSeq2++; searchRouteBusy2 = false;
             routeDrawer2.update(data.route, data.stops,
-              { fallback: !!data.fallback });
+              { fallback: !!data.fallback, rerouting: !!data.rerouting, alts: data.alts || [],
+                onAlt: function (ai) { try { parent.postMessage({ type: 'hk-traffic-alt', i: ai }, '*'); } catch (e) {} } });
           } else if (!searchRouteDest2) {
             routeDrawer2.update(data.route, data.stops,
-              { fallback: !!data.fallback, clear: !!data.clear }); /* v10.54 empty != erase unless parent says ended */
+              { fallback: !!data.fallback, clear: !!data.clear, rerouting: !!data.rerouting, alts: data.alts || [],
+                onAlt: function (ai) { try { parent.postMessage({ type: 'hk-traffic-alt', i: ai }, '*'); } catch (e) {} } });
           } else {
             var _cur2 = (data.real !== false && isFinite(Number(data.lat)) && isFinite(Number(data.lng)))
               ? { lat: Number(data.lat), lng: Number(data.lng) } : lastPos;
@@ -2712,13 +2778,21 @@
               routeDrawer2.update([], [], { clear: true }); /* v10.54 reached searched place */
             } else {
               var _offS2 = searchRoutePts2 ? hkDistToRouteM(_cur2, searchRoutePts2, 20) : 0;
-              searchOffN2 = _offS2 > 50 ? 2 : (_offS2 > 20 ? searchOffN2 + 1 : 0); /* v22 >50m instant, >20m 2 ticks ~1.4s */
-              if ((searchRoutePts2 && !searchRouteBusy2 && searchOffN2 >= 2) ||
-                  (searchRoutePts2 && !searchRouteBusy2 && hkRouteOpposite(_cur2, searchPrevPos2, searchRoutePts2))) {
-                searchOffN2 = 0; drawSearchRoute2(); /* v22 no cooldown, old line kept until new lands */
+              searchOffN2 = _offS2 > 50 ? 2 : (_offS2 > 20 ? searchOffN2 + 1 : 0);
+              var _busyOk2 = !searchRouteBusy2 || Date.now() - searchRouteAt2 > 13000;
+              var _onAlt2 = -1;
+              if (_offS2 > 25) for (var _ai2 = 0; _ai2 < searchAlts2.length; _ai2++) {
+                var _ad2 = hkDistToRouteM(_cur2, searchAlts2[_ai2].pts, 20);
+                if (_ad2 < 20 && _ad2 < _offS2 - 10) { _onAlt2 = _ai2; break; }
               }
-            } /* else: keep search line, empty update must not erase it */
-            searchPrevPos2 = { lat: _cur2.lat, lng: _cur2.lng };
+              if (_onAlt2 >= 0) chooseSearchAlt2(_onAlt2);
+              else if ((searchRoutePts2 && _busyOk2 && searchOffN2 >= 2) ||
+                  (searchRoutePts2 && _busyOk2 && hkRouteOpposite(_cur2, searchPrevPos2, searchRoutePts2))) {
+                searchOffN2 = 0; drawSearchRoute2();
+              }
+            }
+            if (!searchPrevPos2 || hkDistToRouteM(_cur2, [searchPrevPos2]) >= 15)
+              searchPrevPos2 = { lat: _cur2.lat, lng: _cur2.lng };
           }
         }
         turnZoom2.update(data.turnDistM != null ? Number(data.turnDistM) : null); /* v10.26 */
