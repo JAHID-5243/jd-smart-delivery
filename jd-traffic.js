@@ -1,5 +1,12 @@
 /* HK Google live-traffic overlay.
  *
+ * v35 RADICAL LOCATION CUT: this file has NO geolocation of its
+ * own — no watch, no one-shot, no polling, ever. The van position
+ * arrives ONLY as parent postMessage posts (hk-traffic-gps /
+ * hk-traffic-recenter, plus lat/lng/heading in the iframe URL at
+ * open), fed by the app's ONE native location stream. Do not add
+ * a browser location call here; it would be a second stream.
+ *
  * Loaded by the web surfaces only. Customer viewer auto-opens it
  * on link load (autoOpen); other surfaces wait for the Traffic
  * button (or the driver app opens the standalone traffic page). The browser key is replaced once,
