@@ -444,7 +444,7 @@
     overlay.setMap(gmap);
     function step(t){
       raf=null;var now=(typeof t==='number')?t:Date.now();
-      if(lastT&&now-lastT<33){raf=requestAnimationFrame(step);return;} /* HEAT 30fps */
+      if(lastT&&now-lastT<47){raf=requestAnimationFrame(step);return;} /* HEAT3 20fps */
       var dt=lastT?Math.min(100,Math.max(1,now-lastT)):16.7;lastT=now;
       var k=1-Math.exp(-dt/280);
       cur.lat+=(target.lat-cur.lat)*k;cur.lng+=(target.lng-cur.lng)*k;
@@ -1557,7 +1557,7 @@
       raf = null;
       if (!active || !cur || !target) { lastT = 0; return; }
       var now = (typeof t === 'number') ? t : Date.now();
-      if (lastT && now - lastT < 33) { raf = requestAnimationFrame(step); return; } /* HEAT 30fps, was 60 */
+      if (lastT && now - lastT < 47) { raf = requestAnimationFrame(step); return; } /* HEAT3 20fps */
       var dt = lastT ? Math.min(100, Math.max(1, now - lastT)) : 16.7; lastT = now;
       var ageRaw = Math.max((Date.now() - lastFixT) / 1000, 0);
       var age = ageRaw <= 2.8 ? ageRaw : 2.8 + 1.8 * (1 - Math.exp(-(ageRaw - 2.8) / 1.8)); /* v10.35 full-speed prediction through normal GPS gaps (was easing from 1.4s = van went slow, slight stick <1s); soft only after 2.8s, bounded +1.8s */
