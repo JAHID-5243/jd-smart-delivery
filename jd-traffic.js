@@ -443,6 +443,7 @@
     overlay.setMap(gmap);
     function step(t){
       raf=null;var now=(typeof t==='number')?t:Date.now();
+      if(lastT&&now-lastT<33){raf=requestAnimationFrame(step);return;} /* HEAT 30fps */
       var dt=lastT?Math.min(100,Math.max(1,now-lastT)):16.7;lastT=now;
       var k=1-Math.exp(-dt/280);
       cur.lat+=(target.lat-cur.lat)*k;cur.lng+=(target.lng-cur.lng)*k;
@@ -1520,7 +1521,7 @@
       raf = null;
       if (!active || !cur || !target) { lastT = 0; return; }
       var now = (typeof t === 'number') ? t : Date.now();
-      /* v10.25 full frame rate: 30fps cap made van/camera shake */
+      if (lastT && now - lastT < 33) { raf = requestAnimationFrame(step); return; } /* HEAT 30fps, was 60 */
       var dt = lastT ? Math.min(100, Math.max(1, now - lastT)) : 16.7; lastT = now;
       var ageRaw = Math.max((Date.now() - lastFixT) / 1000, 0);
       var age = ageRaw <= 2.8 ? ageRaw : 2.8 + 1.8 * (1 - Math.exp(-(ageRaw - 2.8) / 1.8)); /* v10.35 full-speed prediction through normal GPS gaps (was easing from 1.4s = van went slow, slight stick <1s); soft only after 2.8s, bounded +1.8s */
@@ -1545,7 +1546,7 @@
       var dh = ((targetH - curH + 540) % 360) - 180;
       curH = normalizeHeading(curH + dh * (1 - Math.exp(-dt / 600))); /* v10.33 rotate smooth, no shake */
       onFrame({ lat: cur.lat, lng: cur.lng }, curH);
-      if (ageRaw < 10 || distM(cur, pred) > 0.3 || Math.abs(dh) > 0.5) raf = requestAnimationFrame(step); /* v10.22 keep rolling through GPS gaps */
+      if (ageRaw < 4 || distM(cur, pred) > 0.3 || Math.abs(dh) > 0.5) raf = requestAnimationFrame(step); /* v10.22 keep rolling through GPS gaps */
       else lastT = 0;
     }
     return {
@@ -2659,8 +2660,8 @@
         if (!data) return;
         /* Old camera-sync messages are ignored completely. */
         if (data.type === 'hk-traffic-view') return;
-        if (data.type === 'hk-traffic-pause') { try { if (state.traffic) state.traffic.setMap(null); } catch(e){} return; } /* v10.4 data */
-        if (data.type === 'hk-traffic-resume') { try { if (state.trafficOn && state.traffic) state.traffic.setMap(state.map); } catch(e){} return; }
+        if (data.type === 'hk-traffic-pause') { state.visible=false; try { if (state.traffic) state.traffic.setMap(null); } catch(e){} return; } /* HEAT */ /* v10.4 data */
+        if (data.type === 'hk-traffic-resume') { state.visible=true; try { if (state.trafficOn && state.traffic) state.traffic.setMap(state.map); } catch(e){} return; }
         if (data.type === 'hk-traffic-clear-places') {
           try { localStorage.removeItem('jd_shared_places_v1'); } catch(e) {}
           try { localStorage.removeItem('jd_recent_places'); } catch(e) {}
