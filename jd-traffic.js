@@ -452,7 +452,7 @@
   function vanHtml(van){
     van=van||{};var src=safeImgSrc(van.src),photo=safeImgSrc(van.photo),car=String(van.car||'').slice(0,40);
     var nm=String(van.name||'').slice(0,40);
-    var mk=String(van.mark||'JD').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase(); if(mk==='HK'||!mk)mk='JD';
+    var mk=String(van.mark||'JD').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase(); if(mk==='JD'||!mk)mk='HK';
     return '<div class="hk-van-wrap"'+(van.offline?' style="opacity:.82;filter:grayscale(1)"':'')+'>'+FALLBACK_VAN.replace('>JD<','>'+mk+'<')+
       (nm?'<span class="hk-van-name"'+(van.offline?' style="background:#5b6570"':'')+'>'+escA(nm)+(van.offline?' ⚫':'')+'</span>':'')+
       (photo?'<img class="hk-van-photo" src="'+escA(photo)+'" alt="">':'')+
@@ -1767,6 +1767,8 @@
         /* continuity: a parallel return leg later in the route
            must not steal the van from the leg it is travelling */
         var score = d + (expectedS != null ? Math.min(80, Math.abs(s - expectedS) * 0.03) : s * 0.005);
+        if (expectedS != null && (s < expectedS - 80 || s > expectedS + Math.max(150, (effKmh || 0) / 3.6 * 5))) score += 200;
+        if (expectedS == null && s > 250 && distM(p, pts[0]) < 150) score += 200;
         if (expectedS == null && heading != null && isFinite(Number(heading)) && effKmh > 8 && len2 > 0) {
           var segH = Math.atan2(ex, ey) * 180 / Math.PI;
           var dh = Math.abs(((segH - Number(heading) + 540) % 360) - 180);
